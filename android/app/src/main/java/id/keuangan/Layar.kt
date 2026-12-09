@@ -119,6 +119,12 @@ fun Beranda(txs: List<Tx>, bulan: YearMonth, anggaran: Map<String, Long>, dompet
                 Column(Modifier.padding(20.dp)) {
                     Text("Saldo total", style = MaterialTheme.typography.labelLarge)
                     Text("Rp${rp(saldo.values.sum())}", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+                    val jadwalSisa = if (bulan == YearMonth.now()) jadwalSisaBulan(berulang, LocalDate.now()) else 0L
+                    if (jadwalSisa != 0L) Text(
+                        "Perkiraan akhir bulan Rp${rp(saldo.values.sum() + jadwalSisa)} (${if (jadwalSisa > 0) "+" else "−"}Rp${rp(Math.abs(jadwalSisa))} dari jadwal berulang)",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (saldo.values.sum() + jadwalSisa < 0) Merah else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     RincianDompet(saldo, dompetAktif) { sesuaikan = it }
                     HorizontalDivider(Modifier.padding(vertical = 12.dp))
                     Text("Bulan ini", style = MaterialTheme.typography.labelLarge)
@@ -339,6 +345,7 @@ fun Statistik(txs: List<Tx>, bulanIni: List<Tx>, bulan: YearMonth, kategori: Lis
                 }
             }
         }
+        item { KartuBanding(bandingBulanLalu(txs, bulan, LocalDate.now()), bulan) }
         item { Kartu503020(perKelompok(bulanIni, kategori), total(bulanIni).first) }
         item {
             Card(Modifier.fillMaxWidth().padding(top = 12.dp)) {
@@ -349,6 +356,46 @@ fun Statistik(txs: List<Tx>, bulanIni: List<Tx>, bulan: YearMonth, kategori: Lis
                         Box(Modifier.size(10.dp).clip(CircleShape).background(Merah)); Text(" Pengeluaran", style = MaterialTheme.typography.labelMedium)
                     }
                     GrafikBatang(tren(txs, bulan))
+                }
+            }
+        }
+    }
+}
+
+/** Pengeluaran dibanding bulan sebelumnya; disembunyikan kalau bulan lalu kosong. */
+@Composable
+fun KartuBanding(banding: List<Triple<String, Long, Long>>, bulan: YearMonth) {
+    val ini = banding.sumOf { it.second }
+    val lalu = banding.sumOf { it.third }
+    if (lalu == 0L) return
+    val berjalan = bulan == YearMonth.now()
+    @Composable fun Ubah(a: Long, b: Long) {
+        val p = persenUbah(a, b)
+        Text(
+            when { p == null -> "baru"; p > 0 -> "▲ $p%"; p < 0 -> "▼ ${-p}%"; else -> "tetap" },
+            color = if (a > b) Merah else if (a < b) Hijau else MaterialTheme.colorScheme.onSurfaceVariant,
+            fontWeight = FontWeight.Medium,
+        )
+    }
+    Card(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+        Column(Modifier.padding(16.dp)) {
+            Text("Dibanding ${namaBulan(bulan.minusMonths(1))}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            if (berjalan) Text("Periode yang sama: tanggal 1–${LocalDate.now().dayOfMonth}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    (if (ini >= lalu) "Pengeluaran naik Rp${rp(ini - lalu)}" else "Pengeluaran turun Rp${rp(lalu - ini)}"),
+                    Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
+                )
+                Ubah(ini, lalu)
+            }
+            HorizontalDivider(Modifier.padding(vertical = 8.dp))
+            banding.filter { it.second != it.third }.take(5).forEach { (k, a, b) ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(k, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("Rp${rpSingkat(b)} → Rp${rpSingkat(a)}", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    Spacer(Modifier.width(10.dp))
+                    Box(Modifier.width(64.dp), contentAlignment = Alignment.CenterEnd) { Ubah(a, b) }
                 }
             }
         }

@@ -25,7 +25,10 @@ fun ItemBerulang(b: Berulang, onClick: (() -> Unit)?) {
         leadingContent = { Avatar(b.nama) },
         headlineContent = { Text(b.nama) },
         supportingContent = {
-            Text("${b.frek.label} · ${b.berikutnya.format(fmtTanggal).replaceFirstChar { it.uppercase() }}" + if (t.transfer) "" else " · ${t.dompet}")
+            Column {
+                Text("${b.frek.label} · ${b.berikutnya.format(fmtTanggal).replaceFirstChar { it.uppercase() }}" + if (t.transfer) "" else " · ${t.dompet}")
+                if (b.kali > 0) Text("Cicilan ke-${b.terbit + 1} dari ${b.kali} · sisa Rp${rp(b.sisa)}", color = MaterialTheme.colorScheme.primary)
+            }
         },
         trailingContent = {
             val warna = if (t.transfer) MaterialTheme.colorScheme.onSurfaceVariant else if (t.masuk) Hijau else Merah
@@ -81,8 +84,9 @@ fun FormJadwal(b: Berulang, s: Setelan, onTutup: () -> Unit) {
         tanggalBaru = b.berikutnya,
         saran = { masuk -> saranKategori(s.kategori, emptyList(), masuk) },
         onTutup = onTutup,
-        onSimpan = { baru, frek -> s.ubahJadwal(b, ubahJadwal(b, baru.first(), frek ?: b.frek)); onTutup() },
+        onSimpan = { baru, frek, kali -> s.ubahJadwal(b, ubahJadwal(b, baru.first(), frek ?: b.frek, kali)); onTutup() },
         onHapus = { s.ubahJadwal(b, null); onTutup() },
         jadwal = b.frek,
+        sisaKali = if (b.kali > 0) b.kali - b.terbit else 0,
     )
 }

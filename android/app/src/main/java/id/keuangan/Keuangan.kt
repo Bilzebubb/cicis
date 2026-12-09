@@ -112,6 +112,22 @@ fun perKategori(txs: List<Tx>): List<Pair<String, Long>> =
 
 fun diBulan(txs: List<Tx>, ym: YearMonth) = txs.filter { it.tanggal.startsWith(ym.toString()) }
 
+/**
+ * Pengeluaran per kategori: (kategori, bulan `ym`, bulan sebelumnya), selisih terbesar dulu.
+ * Bulan berjalan dibandingkan dengan periode yang sama bulan lalu (tgl 1 s.d. tanggal hari ini), supaya adil.
+ */
+fun bandingBulanLalu(txs: List<Tx>, ym: YearMonth, hari: LocalDate): List<Triple<String, Long, Long>> {
+    val lalu = ym.minusMonths(1)
+    val batas = if (ym == YearMonth.from(hari)) hari.dayOfMonth else 31
+    val ini = perKategori(diBulan(txs, ym)).toMap()
+    val sebelum = perKategori(diBulan(txs, lalu).filter { it.tanggal.substring(8, 10).toInt() <= batas }).toMap()
+    return (ini.keys + sebelum.keys).map { Triple(it, ini[it] ?: 0L, sebelum[it] ?: 0L) }
+        .sortedByDescending { Math.abs(it.second - it.third) }
+}
+
+/** Persen perubahan, null kalau sebelumnya 0. */
+fun persenUbah(ini: Long, lalu: Long): Long? = if (lalu == 0L) null else (ini - lalu) * 100 / lalu
+
 /** (bulan, masuk, keluar) untuk n bulan sampai `akhir`, terlama dulu. */
 fun tren(txs: List<Tx>, akhir: YearMonth, n: Int = 6): List<Triple<YearMonth, Long, Long>> =
     (n - 1 downTo 0).map { akhir.minusMonths(it.toLong()) }.map { ym -> total(diBulan(txs, ym)).let { (m, k) -> Triple(ym, m, k) } }
@@ -309,8 +325,8 @@ fun gabungCadangan(lama: Cadangan, baru: Cadangan) = Cadangan(
 
 enum class Frekuensi(val label: String) { Harian("Setiap hari"), Mingguan("Setiap minggu"), Bulanan("Setiap bulan"), Tahunan("Setiap tahun") }
 
-/** `contoh.tanggal` = tanggal mulai; `terbit` = berapa kejadian yang sudah dicatat. */
-data class Berulang(val frek: Frekuensi, val contoh: Tx, val terbit: Int = 0) {
+/** `contoh.tanggal` = tanggal mulai; `terbit` = berapa kejadian yang sudah dicatat; `kali` = jumlah kejadian (cicilan), 0 = tanpa batas. */
+data class Berulang(val frek: Frekuensi, val contoh: Tx, val terbit: Int = 0, val kali: Int = 0) {
     private val mulai get() = LocalDate.parse(contoh.tanggal)
 
     /** Dihitung dari tanggal mulai, bukan dari kejadian sebelumnya: tgl 31 → 28 Feb → 31 Mar (tidak bergeser). */
@@ -322,6 +338,9 @@ data class Berulang(val frek: Frekuensi, val contoh: Tx, val terbit: Int = 0) {
     }
 
     val berikutnya get() = tanggalKe(terbit)
+    fun ada(n: Int) = kali == 0 || n < kali
+    /** Sisa cicilan yang belum tercatat (0 kalau tanpa batas). */
+    val sisa get() = if (kali == 0) 0L else (kali - terbit) * contoh.jumlah
     val nama get() = if (contoh.transfer) "Transfer ${contoh.dompet} → ${contoh.ke}" else contoh.kategori
 }
 
@@ -330,38 +349,52 @@ fun terbitkan(list: List<Berulang>, hari: LocalDate): Pair<List<Berulang>, List<
     val baru = mutableListOf<Tx>()
     val l = list.map { b ->
         var n = b.terbit
-        while (!b.tanggalKe(n).isAfter(hari)) {
+        while (b.ada(n) && !b.tanggalKe(n).isAfter(hari)) {
             baru += b.contoh.copy(tanggal = b.tanggalKe(n).toString())
             n++
         }
         b.copy(terbit = n)
-    }
+    }.filter { it.ada(it.terbit) } // cicilan yang sudah lunas dibuang dari daftar jadwal
     return l to baru
 }
 
 /**
  * Edit jadwal; `contoh.tanggal` = tanggal kejadian berikutnya yang diinginkan. Transaksi yang sudah tercatat tidak diubah.
  * Frekuensi & tanggal tetap: hanya isinya yang diganti, jadwal (dan patokan tgl 31) dipertahankan.
- * Selain itu: jadwal dimulai ulang dari tanggal baru.
+ * Selain itu: jadwal dimulai ulang dari tanggal baru. `sisaKali` = kejadian tersisa mulai yang berikutnya, 0 = tanpa batas.
  */
-fun ubahJadwal(lama: Berulang, contoh: Tx, frek: Frekuensi): Berulang =
-    if (frek == lama.frek && contoh.tanggal == lama.berikutnya.toString()) Berulang(frek, contoh.copy(tanggal = lama.contoh.tanggal), lama.terbit)
-    else Berulang(frek, contoh, 0)
+fun ubahJadwal(lama: Berulang, contoh: Tx, frek: Frekuensi, sisaKali: Int = 0): Berulang =
+    if (frek == lama.frek && contoh.tanggal == lama.berikutnya.toString())
+        Berulang(frek, contoh.copy(tanggal = lama.contoh.tanggal), lama.terbit, if (sisaKali == 0) 0 else lama.terbit + sisaKali)
+    else Berulang(frek, contoh, 0, sisaKali)
 
 /** Kejadian berikutnya dalam `hari`..`hari + n` hari, terdekat dulu. */
 fun akanDatang(list: List<Berulang>, hari: LocalDate, n: Long = 7): List<Berulang> =
     list.filter { !it.berikutnya.isAfter(hari.plusDays(n)) }.sortedBy { it.berikutnya }
 
-fun keBerulang(list: List<Berulang>) = list.joinToString("") { "${it.frek.name}\t${it.terbit}\t${keTsv(listOf(it.contoh))}" }
+/** Perubahan saldo total dari jadwal setelah `hari` sampai akhir bulannya (transfer tidak mengubah saldo total). */
+fun jadwalSisaBulan(list: List<Berulang>, hari: LocalDate): Long {
+    val akhir = YearMonth.from(hari).atEndOfMonth()
+    return list.filter { !it.contoh.transfer }.sumOf { b ->
+        generateSequence(b.terbit) { it + 1 }.takeWhile { b.ada(it) && !b.tanggalKe(it).isAfter(akhir) }
+            .count { b.tanggalKe(it).isAfter(hari) } * (if (b.contoh.masuk) b.contoh.jumlah else -b.contoh.jumlah)
+    }
+}
 
-/** Format baris: frekuensi\tterbit\t<baris transaksi>. */
+fun keBerulang(list: List<Berulang>) = list.joinToString("") {
+    "${it.frek.name}\t${it.terbit}${if (it.kali > 0) "/${it.kali}" else ""}\t${keTsv(listOf(it.contoh))}"
+}
+
+/** Format baris: frekuensi\tterbit[/kali]\t<baris transaksi>. */
 fun parseBerulang(teks: String, nama: String): List<Berulang> =
     teks.lines().withIndex().filter { it.value.isNotBlank() }.map { (i, l) ->
         val c = l.split('\t', limit = 3)
         val f = Frekuensi.entries.firstOrNull { it.name == c[0] }
-        val n = c.getOrNull(1)?.toIntOrNull()?.takeIf { it >= 0 }
-        require(f != null && n != null && c.size == 3) { "$nama baris ${i + 1} rusak" }
-        Berulang(f, parseTsv(c[2], "$nama baris ${i + 1}").single(), n)
+        val angka = c.getOrNull(1)?.split('/')
+        val n = angka?.get(0)?.toIntOrNull()?.takeIf { it >= 0 }
+        val kali = if (angka?.size == 2) angka[1].toIntOrNull()?.takeIf { it > 0 } else 0
+        require(f != null && n != null && kali != null && (angka?.size ?: 0) <= 2 && c.size == 3) { "$nama baris ${i + 1} rusak" }
+        Berulang(f, parseTsv(c[2], "$nama baris ${i + 1}").single(), n, kali)
     }
 
 fun muatBerulang(f: File) = if (!f.exists()) emptyList() else parseBerulang(f.readText(), f.name)

@@ -30,9 +30,11 @@ fun FormTransaksi(
     tanggalBaru: LocalDate,
     saran: (Boolean) -> List<String>,
     onTutup: () -> Unit,
-    onSimpan: (List<Tx>, Frekuensi?) -> Unit, // 1 transaksi atau transfer + biaya admin; frekuensi != null = jadikan berulang (hanya transaksi pertama)
+    onSimpan: (List<Tx>, Frekuensi?, Int) -> Unit, // 1 transaksi atau transfer + biaya admin; frekuensi != null = jadikan berulang (hanya transaksi pertama), Int = berapa kali (0 = terus)
     onHapus: (() -> Unit)?,
     jadwal: Frekuensi? = null, // != null: mengedit jadwal berulang (awal.tanggal = kejadian berikutnya)
+    sisaKali: Int = 0, // jadwal cicilan: kejadian tersisa
+
     jenisBaru: Int = 0, // transaksi baru: 0 keluar, 1 masuk, 2 transfer (dari shortcut/widget)
 ) {
     // 0 pengeluaran, 1 pemasukan, 2 transfer
@@ -46,6 +48,8 @@ fun FormTransaksi(
     var ke by rememberSaveable { mutableStateOf(awal?.ke ?: dompetPilihan.firstOrNull { it != dompetBaru } ?: "") }
     var biaya by rememberSaveable { mutableStateOf("") }
     var ulang by rememberSaveable { mutableStateOf(jadwal) }
+    var kali by rememberSaveable { mutableStateOf(if (sisaKali > 0) "$sisaKali" else "") }
+    val nKali = kali.toIntOrNull()?.takeIf { it > 0 }
     var jumlah by rememberSaveable { mutableStateOf(awal?.jumlah?.let(::rp) ?: "") }
     var kategori by rememberSaveable { mutableStateOf(awal?.kategori ?: "") }
     var catatan by rememberSaveable { mutableStateOf(awal?.catatan ?: "") }
@@ -55,7 +59,7 @@ fun FormTransaksi(
     val n = parseJumlah(jumlah)
     val nBiaya = if (biaya.isBlank()) 0L else parseJumlah(biaya)
     val bisaTransfer = dompetPilihan.size >= 2
-    val valid = n != null && if (transfer) dompet != ke && ke in dompetPilihan && nBiaya != null else kategori.isNotBlank()
+    val valid = n != null && (ulang == null || kali.isBlank() || nKali != null) && if (transfer) dompet != ke && ke in dompetPilihan && nBiaya != null else kategori.isNotBlank()
     val usul = saran(masuk).filter { it != kategori }.take(8)
 
     AlertDialog(
@@ -105,6 +109,16 @@ fun FormTransaksi(
                         if (jadwal == null) item { FilterChip(ulang == null, { ulang = null }, { Text("Tidak") }) }
                         items(Frekuensi.entries) { fr -> FilterChip(ulang == fr, { ulang = fr }, { Text(fr.name) }) }
                     }
+                    if (ulang != null) OutlinedTextField(
+                        kali, { kali = it.filter { c -> c.isDigit() }.take(4) },
+                        label = { Text("Berapa kali (opsional)") }, singleLine = true,
+                        isError = kali.isNotBlank() && nKali == null,
+                        supportingText = {
+                            Text(if (nKali != null && n != null) "Cicilan: $nKali× Rp${rp(n)} = Rp${rp(nKali * n)}, lalu berhenti" else "Kosongkan untuk terus berulang")
+                        },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                     if (jadwal != null) Text(
                         "Tanggal di atas = kejadian berikutnya. Perubahan berlaku mulai kejadian itu; transaksi yang sudah tercatat tidak berubah.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -124,7 +138,7 @@ fun FormTransaksi(
                         buatTransfer(tanggal, n!!, dompet, ke, bersih(catatan)),
                         nBiaya?.takeIf { it > 0 }?.let { Tx(tanggal, false, it, KATEGORI_BIAYA, "Transfer ke $ke", dompet) },
                     ),
-                    ulang,
+                    ulang, nKali ?: 0,
                 )
             }, enabled = valid) { Text("Simpan") }
         },

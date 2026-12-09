@@ -138,6 +138,46 @@ class KeuanganTest {
     }
 
     @Test
+    fun cicilanPerkiraanBanding() {
+        val hp = Berulang(Frekuensi.Bulanan, Tx("2026-01-05", false, 500, "Cicilan & Utang", "HP", "BCA"), kali = 3)
+        // 4 bulan lewat, tapi cicilan cuma 3x lalu jadwalnya dibuang
+        val (l, baru) = terbitkan(listOf(hp), LocalDate.parse("2026-04-30"))
+        assertEquals(listOf("2026-01-05", "2026-02-05", "2026-03-05"), baru.map { it.tanggal })
+        assertEquals(emptyList<Berulang>(), l)
+        val satu = terbitkan(listOf(hp), LocalDate.parse("2026-01-10")).first.single()
+        assertEquals(1000L, satu.sisa)
+        assertEquals(listOf(satu), parseBerulang(keBerulang(listOf(satu)), "x"))
+        assertThrows(IllegalArgumentException::class.java) { parseBerulang("Bulanan\t1/0\t" + keTsv(listOf(hp.contoh)), "x") }
+        // edit isi: sisa 1 lagi dari kejadian berikutnya; ganti tanggal: mulai ulang dengan 2x
+        assertEquals(2, ubahJadwal(satu, satu.contoh.copy(tanggal = "2026-02-05"), Frekuensi.Bulanan, 1).kali)
+        assertEquals(Berulang(Frekuensi.Bulanan, satu.contoh.copy(tanggal = "2026-02-20"), 0, 2),
+            ubahJadwal(satu, satu.contoh.copy(tanggal = "2026-02-20"), Frekuensi.Bulanan, 2))
+
+        // perkiraan: gaji 25 (+1000) dan 2x mingguan -100 setelah tgl 10; transfer & kejadian hari ini tidak dihitung
+        val hari = LocalDate.parse("2026-12-10")
+        val jadwal = listOf(
+            Berulang(Frekuensi.Bulanan, Tx("2026-11-25", true, 1000, "Gaji", "")),
+            Berulang(Frekuensi.Mingguan, Tx("2026-12-10", false, 100, "Makan", ""), terbit = 1),
+            Berulang(Frekuensi.Mingguan, buatTransfer("2026-12-11", 50, "BCA", "GoPay", "")),
+            Berulang(Frekuensi.Harian, Tx("2026-12-11", false, 7, "Kopi", ""), kali = 2),
+        )
+        assertEquals(1000L - 300 - 14, jadwalSisaBulan(jadwal, hari))
+
+        // banding: bulan berjalan hanya dibanding tgl 1..10 bulan lalu
+        val txs = listOf(
+            Tx("2026-11-03", false, 100, "makan", ""), Tx("2026-11-20", false, 900, "makan", ""),
+            Tx("2026-11-04", false, 40, "parkir", ""), Tx("2026-12-02", false, 150, "makan", ""), Tx("2026-12-05", false, 30, "kopi", ""),
+        )
+        assertEquals(
+            listOf(Triple("makan", 150L, 100L), Triple("parkir", 0L, 40L), Triple("kopi", 30L, 0L)),
+            bandingBulanLalu(txs, YearMonth.of(2026, 12), hari),
+        )
+        assertEquals(1000L, bandingBulanLalu(txs, YearMonth.of(2026, 12), LocalDate.parse("2027-01-15")).first { it.first == "makan" }.third)
+        assertEquals(50L, persenUbah(150, 100))
+        assertNull(persenUbah(30, 0))
+    }
+
+    @Test
     fun penyesuaianUtangBackup() {
         val hari = LocalDate.parse("2026-12-09")
         val gaji = Tx("2026-12-01", true, 1000, "gaji", "", "GoPay")

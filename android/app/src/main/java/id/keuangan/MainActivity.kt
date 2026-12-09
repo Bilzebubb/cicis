@@ -402,9 +402,9 @@ fun App(
             saran = { masuk -> saranKategori(setelan.kategori, txs, masuk) },
             onTutup = { edit = null },
             // edit hanya mengganti 1 baris; biaya admin hanya ada di transfer baru
-            onSimpan = { baru, ulang ->
+            onSimpan = { baru, ulang, kali ->
                 when {
-                    awal == null && ulang != null -> tambahBerulang(Berulang(ulang, baru.first()), baru.drop(1))
+                    awal == null && ulang != null -> tambahBerulang(Berulang(ulang, baru.first(), kali = kali), baru.drop(1))
                     awal == null -> ubahTx(txs + baru)
                     // utang tetap utang saat diedit (form tidak menampilkan kolom pihak)
                     else -> ubahTx(txs.toMutableList().also { it[i] = baru.first().let { b -> if (awal.pihak != null && !b.transfer) b.copy(pihak = awal.pihak) else b } })
