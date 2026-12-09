@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="keluar" android:icon="@drawable/ic_keluar"
+        android:shortcutShortLabel="@string/catat_keluar_pendek" android:shortcutLongLabel="@string/catat_keluar">
+        <intent android:action="id.keuangan.CATAT_KELUAR" android:targetPackage="id.keuangan" android:targetClass="id.keuangan.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="masuk" android:icon="@drawable/ic_masuk"
+        android:shortcutShortLabel="@string/catat_masuk_pendek" android:shortcutLongLabel="@string/catat_masuk">
+        <intent android:action="id.keuangan.CATAT_MASUK" android:targetPackage="id.keuangan" android:targetClass="id.keuangan.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="transfer" android:icon="@drawable/ic_transfer"
+        android:shortcutShortLabel="@string/transfer_pendek" android:shortcutLongLabel="@string/transfer">
+        <intent android:action="id.keuangan.TRANSFER" android:targetPackage="id.keuangan" android:targetClass="id.keuangan.MainActivity" />
+    </shortcut>
+</shortcuts>

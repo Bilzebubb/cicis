@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Koin "Cicis" (cicis = uang, bahasa Sunda). Semua di dalam zona aman adaptive icon (r = 33 dari tengah). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- bayangan koin -->
+    <path android:fillColor="#33000000" android:pathData="M55.5,56.5m-26,0a26,26 0,1 1,52 0a26,26 0,1 1,-52 0" />
+    <!-- koin -->
+    <path android:fillColor="#F6C343" android:pathData="M54,54m-26,0a26,26 0,1 1,52 0a26,26 0,1 1,-52 0" />
+    <path android:strokeColor="#E0A42A" android:strokeWidth="2" android:pathData="M54,54m-21,0a21,21 0,1 1,42 0a21,21 0,1 1,-42 0" />
+    <!-- huruf C -->
+    <path android:strokeColor="#1F7A47" android:strokeWidth="5.5" android:strokeLineCap="round"
+        android:pathData="M62.5,45.5A12,12 0,1 0,62.5 62.5" />
+</vector>

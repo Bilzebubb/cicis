@@ -1,0 +1,9 @@
+/target
+keuangan.tsv
+keuangan.tsv.*
+android/.gradle
+android/.kotlin
+android/local.properties
+android/build
+android/app/build
+*.apk
