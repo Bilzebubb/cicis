@@ -35,7 +35,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.shape.RoundedCornerShape
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.LocalDate
 import java.time.YearMonth
@@ -129,6 +131,7 @@ class MainActivity : FragmentActivity() { // FragmentActivity: dibutuhkan Biomet
         pinAktif = prefs.pinAktif
         biometrik = prefs.biometrik
         amankanLayar()
+        if (prefs.cekVersi != LocalDate.now().toEpochDay()) cekPembaruan(manual = false)
         setContent {
             Tema {
                 if (terkunci) {
@@ -152,6 +155,7 @@ class MainActivity : FragmentActivity() { // FragmentActivity: dibutuhkan Biomet
                         target = target, ubahTarget = ::ubahTarget,
                         backupFolder = backupFolder, backupTerakhir = backupTerakhir,
                         aturFolderBackup = ::aturFolderBackup, backupSekarang = ::backupSekarang,
+                        versi = versiApp, cekPembaruan = { cekPembaruan(manual = true) }, bukaTautan = ::bukaTautan,
                         ubahJadwal = { lama, baru ->
                             ubahBerulang(berulang.map { if (it == lama) baru else it }.filterNotNull())
                             jalankanBerulang() // tanggal baru bisa saja hari ini / sudah lewat
@@ -289,6 +293,27 @@ class MainActivity : FragmentActivity() { // FragmentActivity: dibutuhkan Biomet
 
     // pesan lewat snackbar Scaffold (bukan Toast); antre sampai Scaffold tampil, mis. setelah layar kunci dibuka
     private val snackbar = SnackbarHostState()
+
+    private val versiApp by lazy { packageManager.getPackageInfo(packageName, 0).versionName ?: "?" }
+
+    private fun bukaTautan(url: String) {
+        try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (e: Exception) { pesan("Tidak ada browser untuk membuka tautan") }
+    }
+
+    /** Otomatis: sehari sekali saat dibuka, diam kalau gagal atau sudah terbaru. Manual: selalu beri kabar. */
+    private fun cekPembaruan(manual: Boolean) {
+        lifecycleScope.launch {
+            val v = withContext(Dispatchers.IO) { versiTerbaru() }
+            if (v != null) prefs.cekVersi = LocalDate.now().toEpochDay()
+            when {
+                v != null && lebihBaru(v, versiApp) -> {
+                    val r = snackbar.showSnackbar("Cicis $v tersedia", "Unduh", withDismissAction = true, duration = SnackbarDuration.Indefinite)
+                    if (r == SnackbarResult.ActionPerformed) bukaTautan(UNDUH_APK)
+                }
+                manual -> pesan(if (v == null) "Gagal memeriksa pembaruan. Coba lagi nanti." else "Cicis sudah versi terbaru ($versiApp)")
+            }
+        }
+    }
     private fun pesan(s: String) { lifecycleScope.launch { snackbar.showSnackbar(s, withDismissAction = true, duration = SnackbarDuration.Long) } }
 }
 
@@ -396,7 +421,11 @@ fun App(
     }
 
     if (pengaturan) {
-        LayarPengaturan(setelan) { pengaturan = false }
+        // Pengaturan punya Scaffold sendiri; tanpa host ini pesan (backup, cek pembaruan) tertahan sampai kembali
+        Box(Modifier.fillMaxSize()) {
+            LayarPengaturan(setelan) { pengaturan = false }
+            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+        }
         return
     }
 

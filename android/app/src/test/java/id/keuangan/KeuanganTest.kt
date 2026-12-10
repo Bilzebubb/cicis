@@ -4,6 +4,8 @@ import java.io.File
 import java.time.LocalDate
 import java.time.YearMonth
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -246,5 +248,14 @@ class KeuanganTest {
         simpanPeta(g, mapOf("makan" to 500_000L))
         assertEquals(mapOf("makan" to 500_000L), muatPeta(g))
         f.delete(); g.delete()
+    }
+
+    @Test
+    fun versi() {
+        assertTrue(lebihBaru("v0.10.0", "0.9.1"))
+        assertTrue(lebihBaru("0.2", "0.1.9"))
+        assertFalse(lebihBaru("0.1.0", "0.1.0"))
+        assertFalse(lebihBaru("0.1.0", "0.2.0"))
+        assertFalse(lebihBaru("0.3.0-beta", "0.2.0"))
     }
 }

@@ -16,6 +16,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -51,6 +52,11 @@ class Prefs(ctx: Context) {
     var notifBerulang: Boolean
         get() = p.getBoolean("notifBerulang", true)
         set(v) = p.edit().putBoolean("notifBerulang", v).apply()
+
+    /** Hari terakhir (epoch day) aplikasi mengecek versi baru. */
+    var cekVersi: Long
+        get() = p.getLong("cekVersi", 0)
+        set(v) = p.edit().putLong("cekVersi", v).apply()
 
     /** Menit sejak tengah malam. */
     var jamPengingat: Int
@@ -121,6 +127,9 @@ class Setelan(
     val backupTerakhir: String?,
     val aturFolderBackup: (android.net.Uri?) -> Unit, // null = matikan
     val backupSekarang: () -> Unit,
+    val versi: String,
+    val cekPembaruan: () -> Unit,
+    val bukaTautan: (String) -> Unit,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -289,6 +298,24 @@ fun LayarPengaturan(s: Setelan, onKembali: () -> Unit) {
                     trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) },
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     modifier = Modifier.clickable { kelolaDompet = true },
+                )
+            }
+            item {
+                Bagian("Tentang")
+                ListItem(
+                    leadingContent = { Icon(Icons.Filled.SystemUpdate, null) },
+                    headlineContent = { Text("Periksa pembaruan") },
+                    supportingContent = { Text("Versi ${s.versi} · dicek otomatis sehari sekali") },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    modifier = Modifier.clickable { s.cekPembaruan() },
+                )
+                ListItem(
+                    leadingContent = { Icon(Icons.Filled.Favorite, null) },
+                    headlineContent = { Text("Dukung Cicis") },
+                    supportingContent = { Text("Gratis dan tanpa iklan. Traktir lewat Saweria (QRIS, GoPay, OVO, DANA).") },
+                    trailingContent = { Icon(Icons.AutoMirrored.Filled.OpenInNew, null) },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    modifier = Modifier.clickable { s.bukaTautan(SAWERIA) },
                 )
             }
         }

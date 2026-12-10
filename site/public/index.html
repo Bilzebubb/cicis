@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Cicis: catat keuangan di HP sendiri, tanpa iklan</title>
+    <meta name="description" content="Aplikasi Android gratis untuk mencatat pemasukan, pengeluaran, dan saldo tiap dompet, e-wallet, dan rekening. Offline, tanpa akun, tanpa iklan." />
+    <meta name="theme-color" content="#F5F6F8" />
+    <meta property="og:title" content="Cicis" />
+    <meta property="og:description" content="Catat keuangan di HP sendiri. Gratis, offline, tanpa akun, tanpa iklan." />
+    <meta property="og:image" content="/assets/icon.svg" />
+    <link rel="icon" href="/assets/icon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/assets/barlow_semicondensed_bold.ttf" as="font" type="font/ttf" crossorigin />
+    <style>
+      @font-face { font-family: Barlow; font-weight: 400; font-display: swap; src: url(/assets/barlow_regular.ttf) format("truetype"); }
+      @font-face { font-family: Barlow; font-weight: 600; font-display: swap; src: url(/assets/barlow_semibold.ttf) format("truetype"); }
+      @font-face { font-family: "Barlow Semi Condensed"; font-weight: 700; font-display: swap; src: url(/assets/barlow_semicondensed_bold.ttf) format("truetype"); }
+      :root {
+        --ground: #F5F6F8; --panel: #FFFFFF; --rule: #E4E7EC; --ink: #14213D; --muted: #5A6378;
+        --red: #D7263D; --red-hover: #C01F35;
+        --blue: #1B6FD8; --pink: #E0599B; --green: #1E9E5A; --orange: #F28C28; --purple: #7B4FC9; --teal: #0E9AA7; --brown: #8A5A2B; --mustard: #C9A100;
+        --rapat: "Barlow Semi Condensed", Barlow, sans-serif;
+      }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; scrollbar-color: #C3C8D2 var(--ground); }
+      body {
+        margin: 0; background: var(--ground); color: var(--ink);
+        font: 400 17px/1.6 Barlow, system-ui, sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased;
+      }
+      ::selection { background: #D6DEF0; color: var(--ink); }
+      a { color: inherit; text-underline-offset: 3px; }
+      :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; border-radius: 6px; }
+      .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+
+      header { background: var(--panel); border-bottom: 1px solid var(--rule); padding-top: env(safe-area-inset-top); }
+      header .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+      .brand { display: flex; align-items: center; gap: 10px; font: 700 24px var(--rapat); letter-spacing: .5px; text-decoration: none; }
+      .brand img { width: 34px; height: 34px; }
+      header nav a { font-weight: 600; text-decoration: none; padding: 8px 4px; }
+      header nav a:hover { text-decoration: underline; }
+
+      .hero { background: var(--panel); border-bottom: 1px solid var(--rule); }
+      .hero .wrap { display: grid; gap: 40px; padding-top: 48px; padding-bottom: 56px; align-items: center; }
+      h1 { font: 700 clamp(40px, 8vw, 68px)/1.02 var(--rapat); letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+      h1 em { font-style: normal; color: var(--green); }
+      .lead { color: var(--muted); font-size: 19px; margin: 18px 0 28px; max-width: 34em; }
+      .btn {
+        display: inline-flex; align-items: center; gap: 10px; padding: 14px 22px; border-radius: 14px;
+        font: 700 17px var(--rapat); letter-spacing: 1px; text-transform: uppercase; text-decoration: none;
+        border: 1px solid var(--ink); color: var(--ink); background: var(--panel); transition: background-color .15s, color .15s;
+      }
+      .btn svg { width: 22px; height: 22px; flex: none; }
+      .btn:hover { background: var(--ink); color: #fff; }
+      .btn-primary { background: var(--red); border-color: var(--red); color: #fff; box-shadow: 0 3px 8px rgba(215, 38, 61, .25); }
+      .btn-primary:hover { background: var(--red-hover); border-color: var(--red-hover); }
+      .meta { color: var(--muted); font-size: 15px; margin-top: 14px; }
+
+      /* jalur dompet di hero: tiap dompet satu garis berwarna yang berakhir di stasiun */
+      .jalur { display: grid; gap: 18px; padding: 24px; border: 1px solid var(--rule); border-radius: 14px; background: var(--ground); }
+      .jalur div { display: grid; grid-template-columns: 84px 1fr auto; align-items: center; gap: 12px; font-weight: 600; }
+      .jalur i { position: relative; display: block; height: 2px; background: var(--rule); }
+      .jalur i::before { content: ""; position: absolute; left: 0; top: -2px; height: 6px; width: var(--p); border-radius: 3px; background: var(--c); }
+      .jalur i::after { content: ""; position: absolute; left: calc(var(--p) - 6px); top: -5px; width: 12px; height: 12px; border-radius: 50%; border: 3px solid var(--c); background: var(--panel); }
+      .jalur b { font: 700 18px var(--rapat); }
+      .jalur small { grid-column: 1 / -1; color: var(--muted); font-size: 14px; font-weight: 400; margin-top: -8px; }
+
+      section { padding: 56px 0; }
+      h2 { font: 700 15px var(--rapat); letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin: 0 0 24px; }
+      h3 { font: 700 24px/1.2 var(--rapat); margin: 0; }
+
+      .shots { display: flex; gap: 20px; overflow-x: auto; padding: 4px 20px 16px; margin: 0 -20px; scroll-snap-type: x mandatory; }
+      .shots figure { margin: 0; flex: 0 0 min(260px, 72vw); scroll-snap-align: center; }
+      .shots img { display: block; width: 100%; aspect-ratio: 1080 / 2340; object-fit: cover; border-radius: 22px; border: 1px solid var(--rule); background: var(--panel); box-shadow: 0 10px 30px rgba(20, 33, 61, .08); }
+      .shots figcaption { color: var(--muted); font-size: 15px; margin-top: 10px; text-align: center; }
+
+      /* fitur sebagai stasiun di satu jalur */
+      .rute { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr; }
+      .rute li { position: relative; padding: 0 0 36px 52px; max-width: 40em; }
+      .rute li::before { content: ""; position: absolute; left: 13px; top: 6px; bottom: -6px; width: 6px; background: var(--c); }
+      .rute li:last-child::before { display: none; }
+      .rute li::after { content: ""; position: absolute; left: 4px; top: 2px; width: 24px; height: 24px; border-radius: 50%; border: 4px solid var(--c); background: var(--ground); box-sizing: border-box; }
+      .rute p { margin: 6px 0 0; color: var(--muted); }
+
+      .panel { background: var(--panel); border-block: 1px solid var(--rule); }
+      ol.langkah { margin: 0; padding: 0; list-style: none; counter-reset: l; display: grid; gap: 20px; max-width: 44em; }
+      ol.langkah li { counter-increment: l; display: grid; grid-template-columns: 40px 1fr; gap: 14px; }
+      ol.langkah li::before { content: counter(l); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--ink); font: 700 17px var(--rapat); }
+      .catatan { color: var(--muted); margin: 24px 0 0; max-width: 44em; }
+
+      .dukung { display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: space-between; }
+      .dukung p { margin: 8px 0 0; color: var(--muted); max-width: 32em; }
+
+      footer { padding: 32px 0 calc(40px + env(safe-area-inset-bottom)); color: var(--muted); font-size: 15px; }
+      footer p { margin: 0 0 6px; max-width: 46em; }
+
+      @media (min-width: 820px) {
+        .hero .wrap { grid-template-columns: 1.15fr 1fr; }
+        .rute { grid-template-columns: 1fr 1fr; column-gap: 40px; }
+        .shots { overflow: visible; justify-content: center; }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <a class="brand" href="/"><img src="/assets/icon.svg" alt="" />Cicis</a>
+        <nav><a href="#unduh">Unduh</a></nav>
+      </div>
+    </header>
+
+    <main>
+      <div class="hero">
+        <div class="wrap">
+          <div>
+            <h1>Catat keuangan di HP sendiri, <em>tanpa iklan</em>.</h1>
+            <p class="lead">Pemasukan, pengeluaran, dan saldo tiap dompet: tunai, e-wallet, dan rekening bank. Semua data tersimpan di HP kamu, tidak dikirim ke mana pun. Gratis dan tanpa akun.</p>
+            <a class="btn btn-primary" href="/download/android">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M6 11l6 6 6-6M5 20h14" /></svg>
+              Unduh untuk Android
+            </a>
+            <p class="meta">Versi <span id="versi">terbaru</span> · Android 8.0 ke atas · <a href="#pasang">cara memasang</a></p>
+          </div>
+          <div class="jalur" aria-label="Contoh saldo per dompet">
+            <div><span>Tunai</span><i style="--c: var(--brown); --p: 34%"></i><b>Rp425.000</b></div>
+            <div><span>GoPay</span><i style="--c: var(--teal); --p: 18%"></i><b>Rp182.500</b></div>
+            <div><span>BCA</span><i style="--c: var(--blue); --p: 100%"></i><b>Rp3.640.000</b></div>
+            <div><span>ShopeePay</span><i style="--c: var(--orange); --p: 7%"></i><b>Rp58.000</b></div>
+            <small>Tiap dompet satu jalur. Panjang garisnya mengikuti saldo.</small>
+          </div>
+        </div>
+      </div>
+
+      <section>
+        <div class="wrap">
+          <h2>Tampilan</h2>
+          <div class="shots">
+            <figure><img src="/assets/shot-beranda.png" alt="Beranda: saldo total, jalur dompet, dan transaksi terbaru" loading="lazy" /><figcaption>Beranda</figcaption></figure>
+            <figure><img src="/assets/shot-statistik.png" alt="Statistik: pengeluaran per kategori dan per bulan" loading="lazy" /><figcaption>Statistik</figcaption></figure>
+            <figure><img src="/assets/shot-form.png" alt="Form catat transaksi" loading="lazy" /><figcaption>Catat transaksi</figcaption></figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="wrap">
+          <h2>Kenapa Cicis</h2>
+          <ul class="rute">
+            <li style="--c: var(--brown)"><h3>Semua dompet di satu tempat</h3><p>Tunai, GoPay, OVO, DANA, ShopeePay, dan rekening bank. Transfer antar dompet, lengkap dengan biaya admin.</p></li>
+            <li style="--c: var(--teal)"><h3>Catat dalam hitungan detik</h3><p>Widget di layar utama, shortcut dari ikon aplikasi, dan pengingat harian yang langsung membuka form.</p></li>
+            <li style="--c: var(--blue)"><h3>Anggaran 50/30/20</h3><p>Batas bulanan per kategori, dikelompokkan jadi kebutuhan, keinginan, dan tabungan.</p></li>
+            <li style="--c: var(--purple)"><h3>Berulang dan cicilan</h3><p>Gaji, langganan, dan cicilan tercatat sendiri tiap jatuh tempo, ditambah perkiraan saldo akhir bulan.</p></li>
+            <li style="--c: var(--orange)"><h3>Utang, piutang, dan target</h3><p>Siapa berutang berapa, dan seberapa dekat kamu ke target tabungan.</p></li>
+            <li style="--c: var(--green)"><h3>Data milikmu sendiri</h3><p>Tanpa akun dan tanpa server. Kunci PIN atau sidik jari, plus backup otomatis ke folder pilihanmu.</p></li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="unduh">
+        <div class="wrap">
+          <h2 id="pasang">Unduh dan pasang</h2>
+          <ol class="langkah">
+            <li><span><a href="/download/android"><strong>Unduh file APK Cicis</strong></a> lewat browser di HP Android.</span></li>
+            <li><span>Buka file yang sudah diunduh. Kalau Android meminta izin, aktifkan <strong>Izinkan dari sumber ini</strong> untuk browser atau pengelola file, lalu kembali.</span></li>
+            <li><span>Ketuk <strong>Instal</strong>. Kalau Play Protect memberi peringatan, pilih <strong>Detail lainnya</strong>, lalu <strong>Tetap instal</strong>.</span></li>
+          </ol>
+          <p class="catatan">Cicis memberi tahu kalau ada versi baru. Pasang versi baru menimpa yang lama, dan datamu tetap aman.</p>
+          <p style="margin-top: 28px">
+            <a class="btn btn-primary" href="/download/android">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M6 11l6 6 6-6M5 20h14" /></svg>
+              Unduh APK
+            </a>
+          </p>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="wrap dukung">
+          <div>
+            <h2 id="dukung" style="margin: 0">Dukung Cicis</h2>
+            <p>Gratis dan tanpa iklan. Kalau terbantu, traktir lewat Saweria (QRIS, GoPay, OVO, DANA).</p>
+          </div>
+          <a class="btn" href="https://saweria.co/Bilzebub" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z" /></svg>
+            Traktir di Saweria
+          </a>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <p>Cicis tidak mengirim data keuanganmu ke mana pun. Satu-satunya koneksi internet hanya untuk mengecek versi terbaru.</p>
+        <p><a href="https://github.com/Bilzebubb/cicis" rel="noopener">Kode sumber</a></p>
+      </div>
+    </footer>
+
+    <script>
+      fetch("/api/latest")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => { if (d && d.version) document.getElementById("versi").textContent = d.version; })
+        .catch(() => {});
+    </script>
+  </body>
+</html>

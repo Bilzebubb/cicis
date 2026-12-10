@@ -487,3 +487,14 @@ fun parseTarget(teks: String, nama: String): List<Target> =
 
 fun muatTarget(f: File) = if (!f.exists()) emptyList() else parseTarget(f.readText(), f.name)
 fun simpanTarget(f: File, list: List<Target>) = tulisAtomik(f, keTarget(list))
+
+/** "0.10.0" lebih baru dari "v0.9.1"; versi yang bukan angka (mis. beta) dianggap tidak lebih baru. */
+fun lebihBaru(kandidat: String, sekarang: String): Boolean {
+    val a = kandidat.removePrefix("v").split(".").map { it.toIntOrNull() ?: return false }
+    val b = sekarang.removePrefix("v").split(".").map { it.toIntOrNull() ?: 0 }
+    for (i in 0 until maxOf(a.size, b.size)) {
+        val x = a.getOrElse(i) { 0 }; val y = b.getOrElse(i) { 0 }
+        if (x != y) return x > y
+    }
+    return false
+}

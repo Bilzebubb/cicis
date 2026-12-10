@@ -1,7 +1,12 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+// Kunci rilis disimpan di luar repo; tanpa keystore.properties hanya build debug yang bisa dibuat.
+val kunci = rootProject.file("keystore.properties").takeIf { it.exists() }?.let { f -> Properties().apply { f.inputStream().use(::load) } }
 
 android {
     namespace = "id.keuangan"
@@ -10,8 +15,17 @@ android {
         applicationId = "id.keuangan"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
+    }
+    if (kunci != null) {
+        signingConfigs.create("rilis") {
+            storeFile = file(kunci.getProperty("storeFile"))
+            storePassword = kunci.getProperty("storePassword")
+            keyAlias = kunci.getProperty("keyAlias")
+            keyPassword = kunci.getProperty("keyPassword")
+        }
+        buildTypes.getByName("release").signingConfig = signingConfigs.getByName("rilis")
     }
     buildFeatures { compose = true }
 }
