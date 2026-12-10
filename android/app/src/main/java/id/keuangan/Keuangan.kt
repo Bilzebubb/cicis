@@ -114,9 +114,9 @@ fun total(txs: List<Tx>): Pair<Long, Long> =
 
 fun pengeluaran(txs: List<Tx>) = txs.filter { !it.masuk && !it.netral }
 
-/** Pengeluaran per kategori, terbesar dulu. */
-fun perKategori(txs: List<Tx>): List<Pair<String, Long>> =
-    pengeluaran(txs).groupBy { it.kategori }.map { (k, v) -> k to v.sumOf { it.jumlah } }.sortedByDescending { it.second }
+/** Pengeluaran (atau pemasukan, `masuk` = true) per kategori, terbesar dulu. Transaksi netral diabaikan. */
+fun perKategori(txs: List<Tx>, masuk: Boolean = false): List<Pair<String, Long>> =
+    txs.filter { it.masuk == masuk && !it.netral }.groupBy { it.kategori }.map { (k, v) -> k to v.sumOf { it.jumlah } }.sortedByDescending { it.second }
 
 fun diBulan(txs: List<Tx>, ym: YearMonth) = txs.filter { it.tanggal.startsWith(ym.toString()) }
 

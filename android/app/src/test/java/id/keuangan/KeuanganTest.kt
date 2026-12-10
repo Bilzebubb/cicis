@@ -31,6 +31,9 @@ class KeuanganTest {
     fun hitung() {
         assertEquals(100L to 30L, total(listOf(a, b)))
         assertEquals(listOf("transport" to 50L, "makan" to 30L), perKategori(listOf(a, b, c)))
+        val bonus = Tx("2026-12-10", true, 300, "bonus", "")
+        val pinjam = Tx("2026-12-10", true, 999, "Meminjam", "", pihak = "Budi") // netral: bukan pemasukan
+        assertEquals(listOf("bonus" to 300L, a.kategori to a.jumlah), perKategori(listOf(a, b, bonus, pinjam), masuk = true))
         assertEquals(listOf(b), diBulan(listOf(b, c), YearMonth.of(2026, 12)))
         val t = tren(listOf(a, b, c), YearMonth.of(2026, 12), 3)
         assertEquals(listOf(YearMonth.of(2026, 10), YearMonth.of(2026, 11), YearMonth.of(2026, 12)), t.map { it.first })

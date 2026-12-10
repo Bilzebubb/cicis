@@ -377,8 +377,10 @@ fun DaftarTransaksi(txs: List<Tx>, bulan: YearMonth, onBuka: (Int) -> Unit) {
 
 @Composable
 fun Statistik(txs: List<Tx>, bulanIni: List<Tx>, bulan: YearMonth, kategori: List<Kategori>) {
-    val per = perKategori(bulanIni)
-    val keluar = per.sumOf { it.second }
+    var lihatMasuk by rememberSaveable { mutableStateOf(false) }
+    val per = perKategori(bulanIni, lihatMasuk)
+    val jumlahPer = per.sumOf { it.second }
+    val keluar = total(bulanIni).second
     // gabungkan kategori kecil supaya daftar jalur tetap ringkas
     val tampil = if (per.size <= 6) per else per.take(5) + ("Lainnya" to per.drop(5).sumOf { it.second })
     val hariBerjalan = if (bulan == YearMonth.now()) LocalDate.now().dayOfMonth else bulan.lengthOfMonth()
@@ -388,10 +390,15 @@ fun Statistik(txs: List<Tx>, bulanIni: List<Tx>, bulan: YearMonth, kategori: Lis
         item {
             Kartu(Modifier.padding(top = 12.dp)) {
                 Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
-                    KepalaKartu("Pengeluaran per kategori")
-                    if (per.isEmpty()) Kosong(Icons.Filled.PieChart, "Belum ada pengeluaran")
+                    KepalaKartu(if (lihatMasuk) "Pemasukan per kategori" else "Pengeluaran per kategori")
+                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp)) {
+                        listOf("Pengeluaran", "Pemasukan").forEachIndexed { i, s ->
+                            SegmentedButton(lihatMasuk == (i == 1), { lihatMasuk = i == 1 }, SegmentedButtonDefaults.itemShape(i, 2), colors = warnaSegmen(), icon = {}) { Text(s) }
+                        }
+                    }
+                    if (per.isEmpty()) Kosong(Icons.Filled.PieChart, if (lihatMasuk) "Belum ada pemasukan" else "Belum ada pengeluaran")
                     else {
-                        Text("Rp${rp(keluar)}", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
+                        Text("Rp${rp(jumlahPer)}", color = if (lihatMasuk) Hijau else Color.Unspecified, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
                         val maks = tampil.maxOf { it.second }.coerceAtLeast(1)
                         // satu jalur per kategori: panjang garis = porsi terhadap kategori terbesar
                         tampil.forEach { (k, v) ->
@@ -400,7 +407,7 @@ fun Statistik(txs: List<Tx>, bulanIni: List<Tx>, bulan: YearMonth, kategori: Lis
                                 Garis(v.toFloat() / maks, warnaKategori(k), Modifier.weight(1f).padding(horizontal = 8.dp))
                                 Column(horizontalAlignment = Alignment.End) {
                                     Text("Rp${rp(v)}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                                    Text("${v * 100 / keluar}%", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text("${v * 100 / jumlahPer}%", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
                         }
