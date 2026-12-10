@@ -310,7 +310,7 @@ class MainActivity : FragmentActivity() { // FragmentActivity: dibutuhkan Biomet
             when {
                 v != null && lebihBaru(v, versiApp) -> {
                     val r = snackbar.showSnackbar("Cicis $v tersedia", "Unduh", withDismissAction = true, duration = SnackbarDuration.Indefinite)
-                    if (r == SnackbarResult.ActionPerformed) bukaTautan(UNDUH_APK)
+                    if (r == SnackbarResult.ActionPerformed) bukaTautan("$UNDUH_APK?v=$v") // alamat unik per versi: salinan lama di cache browser tidak terpakai
                 }
                 manual -> pesan(if (v == null) "Gagal memeriksa pembaruan. Coba lagi nanti." else "Cicis sudah versi terbaru ($versiApp)")
             }

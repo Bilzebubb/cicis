@@ -13,7 +13,8 @@ export async function onRequestGet({ params }) {
     const headers = new Headers({
       "Content-Type": file.type,
       "Content-Disposition": `attachment; filename="${name}"`,
-      "Cache-Control": "public, max-age=300",
+      // alamat ini berarti "versi terbaru": browser tidak boleh menyimpannya, nanti rilis baru tetap memberi file lama
+      "Cache-Control": "no-store",
     });
     const length = upstream.headers.get("Content-Length");
     if (length) headers.set("Content-Length", length);
