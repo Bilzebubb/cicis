@@ -9,3 +9,4 @@ android/app/build
 *.apk
 android/keystore.properties
 *.jks
+.wrangler/

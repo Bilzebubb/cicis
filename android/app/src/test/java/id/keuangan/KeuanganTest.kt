@@ -258,6 +258,17 @@ class KeuanganTest {
     }
 
     @Test
+    fun cariKategori() {
+        val saran = listOf("Belanja Dapur", "Makan di Luar", "Langganan Digital", "Transportasi")
+        assertEquals(saran, cariKategori(saran, " "))
+        assertEquals(listOf("Langganan Digital", "Belanja Dapur"), cariKategori(saran, "lan"))
+        assertEquals(listOf("Makan di Luar"), cariKategori(saran, "MAKAN"))
+        assertEquals(emptyList<String>(), cariKategori(saran, "makan di luar")) // sudah persis, tidak perlu chip
+        assertEquals("Makan di Luar", kategoriAda(saran, " makan di luar "))
+        assertNull(kategoriAda(saran, "Kopi"))
+    }
+
+    @Test
     fun versi() {
         assertTrue(lebihBaru("v0.10.0", "0.9.1"))
         assertTrue(lebihBaru("0.2", "0.1.9"))

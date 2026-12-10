@@ -233,6 +233,16 @@ fun saranKategori(list: List<Kategori>, txs: List<Tx>, masuk: Boolean): List<Str
     return (kategoriSering(txs, masuk).filter { it in nama } + nama).distinct()
 }
 
+/** Saran yang cocok dengan ketikan (huruf besar/kecil diabaikan), yang berawalan sama dulu. Kosong = semua. */
+fun cariKategori(saran: List<String>, teks: String): List<String> {
+    val t = teks.trim()
+    if (t.isEmpty()) return saran
+    return saran.filter { it.contains(t, ignoreCase = true) && !it.equals(t, ignoreCase = true) }.sortedBy { !it.startsWith(t, ignoreCase = true) }
+}
+
+/** Nama kategori yang sudah ada untuk ketikan ini ("makan di luar" -> "Makan di Luar"), null = kategori baru. */
+fun kategoriAda(saran: List<String>, teks: String): String? = saran.firstOrNull { it.equals(teks.trim(), ignoreCase = true) }
+
 /** Pengeluaran per kelompok 50/30/20. Kategori tak dikenal dianggap Keinginan. */
 fun perKelompok(txs: List<Tx>, list: List<Kategori>): Map<Kelompok, Long> {
     val peta = list.filter { !it.masuk }.associate { it.nama to it.kelompok }

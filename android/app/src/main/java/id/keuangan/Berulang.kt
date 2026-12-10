@@ -84,6 +84,7 @@ fun FormJadwal(b: Berulang, s: Setelan, onTutup: () -> Unit) {
         dompetBaru = b.contoh.dompet,
         tanggalBaru = b.berikutnya,
         saran = { masuk -> saranKategori(s.kategori, emptyList(), masuk) },
+        tambahKategori = { s.ubahKategori(s.kategori + it) },
         onTutup = onTutup,
         onSimpan = { baru, frek, kali -> s.ubahJadwal(b, ubahJadwal(b, baru.first(), frek ?: b.frek, kali)); onTutup() },
         onHapus = { s.ubahJadwal(b, null); onTutup() },

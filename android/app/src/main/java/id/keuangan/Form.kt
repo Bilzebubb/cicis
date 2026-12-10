@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.ui.window.Dialog
@@ -38,6 +39,7 @@ fun FormTransaksi(
     dompetBaru: String,
     tanggalBaru: LocalDate,
     saran: (Boolean) -> List<String>,
+    tambahKategori: (Kategori) -> Unit,
     onTutup: () -> Unit,
     onSimpan: (List<Tx>, Frekuensi?, Int) -> Unit, // 1 transaksi atau transfer + biaya admin; frekuensi != null = jadikan berulang (hanya transaksi pertama), Int = berapa kali (0 = terus)
     onHapus: (() -> Unit)?,
@@ -69,11 +71,10 @@ fun FormTransaksi(
     val nBiaya = if (biaya.isBlank()) 0L else parseJumlah(biaya)
     val bisaTransfer = dompetPilihan.size >= 2
     val valid = n != null && (ulang == null || kali.isBlank() || nKali != null) && if (transfer) dompet != ke && ke in dompetPilihan && nBiaya != null else kategori.isNotBlank()
-    val usul = saran(masuk).filter { it != kategori }.take(8)
 
     val simpan = {
         onSimpan(
-            if (!transfer) listOf(Tx(tanggal, masuk, n!!, bersih(kategori), bersih(catatan), dompet))
+            if (!transfer) listOf(Tx(tanggal, masuk, n!!, kategoriAda(saran(masuk), kategori) ?: bersih(kategori), bersih(catatan), dompet))
             else listOfNotNull(
                 buatTransfer(tanggal, n!!, dompet, ke, bersih(catatan)),
                 nBiaya?.takeIf { it > 0 }?.let { Tx(tanggal, false, it, KATEGORI_BIAYA, "Transfer ke $ke", dompet) },
@@ -120,12 +121,7 @@ fun FormTransaksi(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = px.fillMaxWidth(),
                 )
-                if (!transfer) OutlinedTextField(kategori, { kategori = it }, label = { Text("Kategori") }, singleLine = true, modifier = px.fillMaxWidth())
-                if (!transfer && usul.isNotEmpty()) {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), contentPadding = tepi) {
-                        items(usul) { k -> SuggestionChip({ kategori = k }, { Text(k) }) }
-                    }
-                }
+                if (!transfer) PilihKategori(kategori, { kategori = it }, saran(masuk), masuk, px, tepi) { tambahKategori(it); kategori = it.nama }
                 Label(if (transfer) "Dari" else if (masuk) "Masuk ke" else "Bayar dari", px)
                 PilihDompet(dompetPilihan, dompet, tepi) { dompet = it; if (it == ke) ke = dompetPilihan.firstOrNull { d -> d != it } ?: "" }
                 if (transfer) {
@@ -218,11 +214,52 @@ private fun PilihDompet(pilihan: List<String>, dipilih: String, tepi: PaddingVal
     }
 }
 
+/**
+ * Kolom kategori + baris chip: semua kategori, tersaring sesuai ketikan.
+ * Ketikan yang belum ada di daftar menawarkan "Buat" (pengeluaran: sekalian pilih kelompok 50/30/20).
+ */
+@Composable
+fun PilihKategori(
+    teks: String,
+    onTeks: (String) -> Unit,
+    saran: List<String>,
+    masuk: Boolean,
+    modifier: Modifier,
+    tepi: PaddingValues,
+    semua: List<String> = saran, // untuk cek "sudah ada"; chip boleh menyembunyikan sebagian (mis. yang sudah punya anggaran)
+    onBuat: (Kategori) -> Unit,
+) {
+    val nama = bersih(teks).trim()
+    val baru = nama.isNotEmpty() && kategoriAda(semua, nama) == null
+    val cocok = cariKategori(saran, teks)
+    val kelompok = if (masuk) listOf(Kelompok.Pemasukan) else listOf(Kelompok.Kebutuhan, Kelompok.Keinginan, Kelompok.Tabungan)
+    OutlinedTextField(
+        teks, onTeks, label = { Text("Kategori") }, singleLine = true, modifier = modifier.fillMaxWidth(),
+        supportingText = if (!baru) null else ({
+            Text(if (masuk) "\"$nama\" belum ada di daftar kategori." else "\"$nama\" belum ada. Buat kategori baru dan pilih kelompoknya:")
+        }),
+    )
+    if (cocok.isNotEmpty() || baru) {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), contentPadding = tepi) {
+            items(cocok) { k -> SuggestionChip({ onTeks(k) }, { Text(k) }) }
+            if (baru) items(kelompok) { k ->
+                AssistChip(
+                    { onBuat(Kategori(nama, k)) },
+                    { Text(if (masuk) "Buat \"$nama\"" else "Buat sebagai ${k.label}") },
+                    leadingIcon = { Icon(Icons.Filled.Add, null, Modifier.size(18.dp)) },
+                )
+            }
+        }
+    }
+}
+
 @Composable
 fun DialogAnggaran(
     kategoriAwal: String,
     jumlahAwal: Long?,
     saran: List<String>,
+    sudahAda: Set<String>, // sudah punya anggaran: tidak ditawarkan sebagai chip
+    tambahKategori: (Kategori) -> Unit,
     onTutup: () -> Unit,
     onSimpan: (String, Long) -> Unit,
     onHapus: (() -> Unit)?,
@@ -236,13 +273,7 @@ fun DialogAnggaran(
         title = { Text(if (jumlahAwal == null) "Anggaran baru" else "Edit anggaran") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(kategori, { kategori = it }, label = { Text("Kategori") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                val usul = saran.filter { it != kategori }.take(8)
-                if (usul.isNotEmpty()) {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        items(usul) { k -> SuggestionChip({ kategori = k }, { Text(k) }) }
-                    }
-                }
+                PilihKategori(kategori, { kategori = it }, saran.filter { it !in sudahAda }, masuk = false, Modifier, PaddingValues(), semua = saran) { tambahKategori(it); kategori = it.nama }
                 OutlinedTextField(
                     jumlah, { jumlah = it.filter { c -> c.isDigit() || c == '.' } },
                     label = { Text("Batas per bulan") }, prefix = { Text("Rp ") }, singleLine = true,
@@ -252,7 +283,7 @@ fun DialogAnggaran(
                 )
             }
         },
-        confirmButton = { TextButton({ onSimpan(bersih(kategori), n!!) }, enabled = n != null && kategori.isNotBlank()) { Text("Simpan") } },
+        confirmButton = { TextButton({ onSimpan(kategoriAda(saran, kategori) ?: bersih(kategori), n!!) }, enabled = n != null && kategori.isNotBlank()) { Text("Simpan") } },
         dismissButton = {
             Row {
                 if (onHapus != null) TextButton(onHapus) { Text("Hapus", color = Merah) }

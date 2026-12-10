@@ -505,6 +505,7 @@ fun App(
             dompetBaru = txs.lastOrNull()?.dompet?.takeIf { it in aktif } ?: aktif.first(),
             tanggalBaru = if (bulan == YearMonth.now()) LocalDate.now() else bulan.atDay(1),
             saran = { masuk -> saranKategori(setelan.kategori, txs, masuk) },
+            tambahKategori = { setelan.ubahKategori(setelan.kategori + it) },
             onTutup = { edit = null },
             // edit hanya mengganti 1 baris; biaya admin hanya ada di transfer baru
             onSimpan = { baru, ulang, kali ->

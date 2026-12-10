@@ -588,7 +588,8 @@ fun LayarAnggaran(bulanIni: List<Tx>, anggaran: Map<String, Long>, saran: List<S
     dialog?.let { k ->
         DialogAnggaran(
             kategoriAwal = k, jumlahAwal = anggaran[k],
-            saran = saran.filter { it !in anggaran },
+            saran = saran, sudahAda = anggaran.keys - k,
+            tambahKategori = { s.ubahKategori(s.kategori + it) },
             onTutup = { dialog = null },
             onSimpan = { kat, n -> ubah(anggaran - k + (kat to n)); dialog = null },
             onHapus = if (k.isEmpty()) null else ({ ubah(anggaran - k); dialog = null }),
