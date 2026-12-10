@@ -65,7 +65,11 @@ fn run(args: &[String]) -> Result<(), String> {
 }
 
 fn muat() -> Result<Vec<Tx>, String> {
-    let isi = match fs::read_to_string(FILE) {
+    muat_dari(std::path::Path::new(FILE))
+}
+
+fn muat_dari(path: &std::path::Path) -> Result<Vec<Tx>, String> {
+    let isi = match fs::read_to_string(path) {
         Ok(s) => s,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(vec![]),
         Err(e) => return Err(e.to_string()),
@@ -75,14 +79,16 @@ fn muat() -> Result<Vec<Tx>, String> {
         // baris '@' (anggaran, saldo awal, dll.) dan '#' dari backup app Android dilewati
         .filter(|(_, l)| !l.trim().is_empty() && !l.starts_with('@') && !l.starts_with('#'))
         .map(|(i, l)| {
-            let c: Vec<&str> = l.splitn(6, '\t').collect(); // kolom dompet & tujuan transfer (dari app Android) diabaikan
+            let c: Vec<&str> = l.splitn(8, '\t').collect(); // kolom dompet & tujuan transfer (dari app Android) diabaikan
             let rusak = || format!("{FILE} baris {} rusak", i + 1);
             if c.len() < 4 || !matches!(c[1], "masuk" | "keluar" | "transfer") {
                 return Err(rusak());
             }
+            // utang (kolom ke-8 `pihak`) & penyesuaian saldo = netral seperti di app: bukan pemasukan/pengeluaran
+            let netral = c.get(7).is_some_and(|p| !p.trim().is_empty()) || c[3] == "Penyesuaian saldo";
             Ok(Tx {
                 tanggal: c[0].into(),
-                jenis: c[1].into(),
+                jenis: if netral { "transfer".into() } else { c[1].into() },
                 jumlah: c[2].parse().map_err(|_| rusak())?,
                 kategori: c[3].into(),
                 catatan: c.get(4).unwrap_or(&"").to_string(),
@@ -162,5 +168,8 @@ mod tests {
         assert_eq!(civil(20796), (2026, 12, 9));
         let t = |j: &str, n| Tx { tanggal: "".into(), jenis: j.into(), jumlah: n, kategori: "".into(), catatan: "".into() };
         assert_eq!(total(&[t("masuk", 100), t("keluar", 30), t("transfer", 50)]), (100, 30));
+        let f = std::env::temp_dir().join("keuangan-cek.tsv");
+        fs::write(&f, "2026-12-09\tmasuk\t10000\tMeminjam\t\tTunai\t\tBudi\n2026-12-09\tkeluar\t500\tPenyesuaian saldo\t\tTunai\n2026-12-09\tkeluar\t30\tmakan\n").unwrap();
+        assert_eq!(total(&muat_dari(&f).unwrap()), (0, 30));
     }
 }

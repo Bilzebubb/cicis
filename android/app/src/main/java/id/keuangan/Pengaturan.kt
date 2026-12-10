@@ -79,6 +79,11 @@ class Prefs(ctx: Context) {
         get() = p.getLong("kunciSampai", 0)
         set(v) = p.edit().putLong("kunciSampai", v).apply()
 
+    /** Batas jeda yang sama dalam waktu sejak HP menyala (elapsedRealtime): tidak ikut berubah kalau jam HP dimajukan. */
+    var kunciSampaiNyala: Long
+        get() = p.getLong("kunciSampaiNyala", 0)
+        set(v) = p.edit().putLong("kunciSampaiNyala", v).apply()
+
     /** null = matikan PIN (sekaligus biometrik, karena biometrik butuh PIN sebagai cadangan). */
     fun aturPin(pin: String?) {
         if (pin == null) {

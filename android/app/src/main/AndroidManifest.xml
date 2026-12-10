@@ -3,7 +3,9 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- hanya untuk cek versi terbaru di situs Cicis; data keuangan tidak pernah dikirim -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- allowBackup=false: data keuangan tidak ikut terunggah ke Cadangan Google; backup lewat folder pilihan pengguna -->
     <application
+        android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"

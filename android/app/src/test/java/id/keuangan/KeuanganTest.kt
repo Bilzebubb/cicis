@@ -35,7 +35,9 @@ class KeuanganTest {
         val t = tren(listOf(a, b, c), YearMonth.of(2026, 12), 3)
         assertEquals(listOf(YearMonth.of(2026, 10), YearMonth.of(2026, 11), YearMonth.of(2026, 12)), t.map { it.first })
         assertEquals(Triple(YearMonth.of(2026, 11), 0L, 50L), t[1])
-        assertEquals(listOf(a, b, c), gabung(listOf(a, b), listOf(b, c, c)))
+        assertEquals(listOf(a, b, c, c), gabung(listOf(a, b), listOf(b, c, c))) // kembar sah di file ikut masuk
+        assertEquals(listOf(a, c, c), gabung(listOf(a, c, c), listOf(a, c, c))) // impor ulang tidak dobel
+        assertEquals(listOf(c, c), gabung(listOf(c), listOf(c, c))) // kurangnya saja yang ditambah
     }
 
     @Test

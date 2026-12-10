@@ -6,6 +6,10 @@
 set -e
 cd "$(dirname "$0")/../android"
 [ -f keystore.properties ] || { echo "keystore.properties tidak ada: kunci rilis dibutuhkan." >&2; exit 1; }
+# APK harus dibuat dari commit yang sama dengan tag rilis (gh membuat tag di commit terakhir yang ada di GitHub)
+[ -z "$(git status --porcelain)" ] || { echo "Ada perubahan yang belum di-commit." >&2; exit 1; }
+git fetch -q
+[ "$(git rev-parse HEAD)" = "$(git rev-parse @{u})" ] || { echo "Commit lokal belum sama dengan GitHub: push (atau pull) dulu." >&2; exit 1; }
 V=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
 if gh release view "v$V" >/dev/null 2>&1; then echo "Rilis v$V sudah ada. Naikkan versionName dulu." >&2; exit 1; fi
 ./gradlew testDebugUnitTest assembleRelease -q

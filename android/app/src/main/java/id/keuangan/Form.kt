@@ -121,7 +121,8 @@ fun FormTransaksi(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = px.fillMaxWidth(),
                 )
-                if (!transfer) PilihKategori(kategori, { kategori = it }, saran(masuk), masuk, px, tepi) { tambahKategori(it); kategori = it.nama }
+                // utang & penyesuaian saldo: kategorinya label sistem, bukan kategori pilihan; tetap terbawa saat disimpan
+                if (!transfer && awal?.netral != true) PilihKategori(kategori, { kategori = it }, saran(masuk), masuk, px, tepi) { tambahKategori(it); kategori = it.nama }
                 Label(if (transfer) "Dari" else if (masuk) "Masuk ke" else "Bayar dari", px)
                 PilihDompet(dompetPilihan, dompet, tepi) { dompet = it; if (it == ke) ke = dompetPilihan.firstOrNull { d -> d != it } ?: "" }
                 if (transfer) {

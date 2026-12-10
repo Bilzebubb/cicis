@@ -1,6 +1,7 @@
 package id.keuangan
 
 import java.io.File
+import java.io.FileOutputStream
 import java.security.MessageDigest
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
@@ -64,14 +65,18 @@ fun simpan(f: File, txs: List<Tx>) = tulisAtomik(f, keTsv(txs))
 /** Ganti file utuh, supaya data tidak setengah tertulis. */
 fun tulisAtomik(f: File, isi: String) {
     val tmp = File(f.path + ".tmp")
-    tmp.writeText(isi)
+    // sync sebelum rename: tanpa ini, HP mati mendadak bisa meninggalkan file 0 byte (terbaca sebagai "kosong", bukan rusak)
+    FileOutputStream(tmp).use { it.write(isi.toByteArray()); it.fd.sync() }
     Files.move(tmp.toPath(), f.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
 }
 
-/** Impor: tambahkan yang belum ada, duplikat persis dilewati. */
+/**
+ * Impor: tambahkan yang belum ada. Dihitung per kemunculan, bukan per jenis: dua kopi kembar di hari yang sama
+ * tetap dua, dan mengimpor file yang sama dua kali tidak membuat dobel.
+ */
 fun gabung(lama: List<Tx>, baru: List<Tx>): List<Tx> {
-    val ada = lama.toHashSet()
-    return lama + baru.filter { ada.add(it) }
+    val sisa = lama.groupingBy { it }.eachCount().toMutableMap()
+    return lama + baru.filter { t -> (sisa[t] ?: 0).let { n -> if (n > 0) { sisa[t] = n - 1; false } else true } }
 }
 
 // Peta nama\tjumlah: dipakai untuk anggaran bulanan per kategori dan saldo awal per dompet

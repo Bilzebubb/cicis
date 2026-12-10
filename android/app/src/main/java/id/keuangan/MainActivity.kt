@@ -1,6 +1,7 @@
 package id.keuangan
 
 import android.os.Bundle
+import android.os.SystemClock
 import android.content.Intent
 import android.net.Uri
 import android.view.WindowManager
@@ -99,11 +100,7 @@ class MainActivity : FragmentActivity() { // FragmentActivity: dibutuhkan Biomet
         enableEdgeToEdge(statusBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT))
         fileTx = File(filesDir, "keuangan.tsv")
         fileAnggaran = File(filesDir, "anggaran.tsv")
-        txs = try { muat(fileTx) } catch (e: Exception) {
-            // jangan timpa data rusak: cadangkan dulu, lalu mulai kosong
-            fileTx.renameTo(File(filesDir, "keuangan.tsv.rusak-${System.currentTimeMillis()}"))
-            pesan("${e.message}. File lama dicadangkan."); emptyList()
-        }
+        txs = muatAman(fileTx, ::muat)
         anggaran = muatPeta(fileAnggaran)
         fileSaldoAwal = File(filesDir, "saldo_awal.tsv")
         saldoAwal = muatPeta(fileSaldoAwal)
@@ -111,14 +108,8 @@ class MainActivity : FragmentActivity() { // FragmentActivity: dibutuhkan Biomet
         kategori = lengkapiKategori(muatKategori(fileKategori), txs)
         fileBerulang = File(filesDir, "berulang.tsv")
         fileTarget = File(filesDir, "target.tsv")
-        target = try { muatTarget(fileTarget) } catch (e: Exception) {
-            fileTarget.renameTo(File(filesDir, "target.tsv.rusak-${System.currentTimeMillis()}"))
-            pesan("${e.message}. File lama dicadangkan."); emptyList()
-        }
-        berulang = try { muatBerulang(fileBerulang) } catch (e: Exception) {
-            fileBerulang.renameTo(File(filesDir, "berulang.tsv.rusak-${System.currentTimeMillis()}"))
-            pesan("${e.message}. File lama dicadangkan."); emptyList()
-        }
+        target = muatAman(fileTarget, ::muatTarget)
+        berulang = muatAman(fileBerulang, ::muatBerulang)
         prefs = Prefs(this)
         dompetAktif = prefs.dompetAktif
         pengingat = prefs.pengingat
@@ -171,6 +162,12 @@ class MainActivity : FragmentActivity() { // FragmentActivity: dibutuhkan Biomet
                 }
             }
         }
+    }
+
+    /** File rusak tidak ditimpa: diganti nama jadi `.rusak-<waktu>`, lalu aplikasi mulai dengan daftar kosong. */
+    private fun <T> muatAman(f: File, muat: (File) -> List<T>): List<T> = try { muat(f) } catch (e: Exception) {
+        f.renameTo(File(filesDir, "${f.name}.rusak-${System.currentTimeMillis()}"))
+        pesan("${e.message}. File lama dicadangkan."); emptyList()
     }
 
     override fun onStart() {
@@ -241,14 +238,19 @@ class MainActivity : FragmentActivity() { // FragmentActivity: dibutuhkan Biomet
     }
 
     private fun cobaPin(pin: String): String? {
-        val tunggu = prefs.kunciSampai - System.currentTimeMillis()
+        val nyala = SystemClock.elapsedRealtime()
+        // jam dinding ATAU waktu-sejak-nyala; yang kedua hanya berlaku kalau HP belum restart sejak jeda dipasang
+        val sisaNyala = prefs.kunciSampaiNyala.let { if (it - nyala <= 3_600_000L) it - nyala else 0L }
+        val tunggu = maxOf(prefs.kunciSampai - System.currentTimeMillis(), sisaNyala)
         if (tunggu > 0) return "Terlalu banyak percobaan. Tunggu ${tunggu / 1000 + 1} detik."
         if (prefs.cekPin(pin)) { prefs.gagal = 0; terkunci = false; return null }
         val gagal = prefs.gagal + 1
         prefs.gagal = gagal
         if (gagal % 5 == 0) {
             // jeda makin lama: 30 dtk, 60 dtk, 120 dtk, ... maks 1 jam
-            prefs.kunciSampai = System.currentTimeMillis() + minOf(30_000L shl (gagal / 5 - 1).coerceAtMost(7), 3_600_000L)
+            val jeda = minOf(30_000L shl (gagal / 5 - 1).coerceAtMost(7), 3_600_000L)
+            prefs.kunciSampai = System.currentTimeMillis() + jeda
+            prefs.kunciSampaiNyala = SystemClock.elapsedRealtime() + jeda
             return "Terlalu banyak percobaan. Coba lagi nanti."
         }
         return "PIN salah. Sisa ${5 - gagal % 5} percobaan."
