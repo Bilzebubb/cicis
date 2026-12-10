@@ -155,7 +155,7 @@ fun Judul(teks: String, aksi: (@Composable () -> Unit)? = null) {
 fun Angka(label: String, nilai: Long, warna: Color, modifier: Modifier = Modifier) {
     Column(modifier) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text("Rp${rp(nilai)}", style = MaterialTheme.typography.titleMedium, color = warna, fontWeight = FontWeight.SemiBold)
+        Text(rupiah(nilai), style = MaterialTheme.typography.titleMedium, color = warna, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -188,10 +188,10 @@ fun Beranda(txs: List<Tx>, bulan: YearMonth, anggaran: Map<String, Long>, dompet
             // band saldo menyatu dengan top bar putih
             Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow).padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 24.dp)) {
                 Text("SALDO TOTAL", style = MaterialTheme.typography.labelMedium, letterSpacing = 1.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("Rp${rp(saldo.values.sum())}", style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+                Text(rupiah(saldo.values.sum()), style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
                 val jadwalSisa = if (bulan == YearMonth.now()) jadwalSisaBulan(berulang, LocalDate.now()) else 0L
                 if (jadwalSisa != 0L) Text(
-                    "Perkiraan akhir bulan Rp${rp(saldo.values.sum() + jadwalSisa)} (${if (jadwalSisa > 0) "+" else "−"}Rp${rp(Math.abs(jadwalSisa))} dari jadwal berulang)",
+                    "Perkiraan akhir bulan ${rupiah(saldo.values.sum() + jadwalSisa)} (${if (jadwalSisa > 0) "+" else "−"}Rp${rp(Math.abs(jadwalSisa))} dari jadwal berulang)",
                     style = MaterialTheme.typography.bodySmall,
                     color = if (saldo.values.sum() + jadwalSisa < 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -278,7 +278,7 @@ fun JalurDompet(saldo: Map<String, Long>, aktif: Set<String>, onKetuk: (String) 
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { onKetuk(d) }, verticalAlignment = Alignment.CenterVertically) {
             Text(d, Modifier.width(92.dp), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Garis(porsi, warnaDompet(d), Modifier.weight(1f).padding(horizontal = 8.dp))
-            Text("Rp${rp(n)}", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = if (n < 0) Merah else Color.Unspecified, maxLines = 1)
+            Text(rupiah(n), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = if (n < 0) Merah else Color.Unspecified, maxLines = 1)
         }
     }
     if (kosong > 0) TextButton({ semua = !semua }, contentPadding = PaddingValues(0.dp)) {
@@ -296,7 +296,7 @@ fun DialogSesuaikan(dompet: String, sekarang: Long, onTutup: () -> Unit, onSimpa
         title = { Text("Sesuaikan saldo $dompet") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Saldo di aplikasi: Rp${rp(sekarang)}. Isi saldo sebenarnya (lihat di aplikasi $dompet).", style = MaterialTheme.typography.bodyMedium)
+                Text("Saldo di aplikasi: ${rupiah(sekarang)}. Isi saldo sebenarnya (lihat di aplikasi $dompet).", style = MaterialTheme.typography.bodyMedium)
                 OutlinedTextField(
                     teks, { teks = it.filter { c -> c.isDigit() || c == '.' } },
                     label = { Text("Saldo sebenarnya") }, prefix = { Text("Rp ") }, singleLine = true,
@@ -529,7 +529,7 @@ fun LayarAnggaran(bulanIni: List<Tx>, anggaran: Map<String, Long>, saran: List<S
             Kartu(Modifier.padding(top = 12.dp)) {
                 Column(Modifier.padding(20.dp)) {
                     Text("SISA ANGGARAN BULAN INI", style = MaterialTheme.typography.labelMedium, letterSpacing = 1.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("Rp${rp(totalBatas - totalPakai)}", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                    Text(rupiah(totalBatas - totalPakai), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(12.dp))
                     val r = totalPakai.toFloat() / totalBatas
                     Garis(r, warnaPakai(r), Modifier.fillMaxWidth())

@@ -251,6 +251,13 @@ class KeuanganTest {
     }
 
     @Test
+    fun rupiahNegatif() {
+        assertEquals("−Rp590.000", rupiah(-590_000))
+        assertEquals("Rp1.250.000", rupiah(1_250_000))
+        assertEquals("Rp0", rupiah(0))
+    }
+
+    @Test
     fun versi() {
         assertTrue(lebihBaru("v0.10.0", "0.9.1"))
         assertTrue(lebihBaru("0.2", "0.1.9"))

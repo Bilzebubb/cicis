@@ -92,6 +92,9 @@ fun bersih(s: String) = s.replace(Regex("[\t\r\n]"), " ").trim()
 /** 1500000 -> "1.500.000" */
 fun rp(n: Long): String = (if (n < 0) "-" else "") + Math.abs(n).toString().reversed().chunked(3).joinToString(".").reversed()
 
+/** Untuk tampilan: -590000 -> "−Rp590.000" (tanda minus di depan Rp, bukan "Rp-590.000"). */
+fun rupiah(n: Long): String = (if (n < 0) "−" else "") + "Rp" + rp(Math.abs(n))
+
 /** 1500000 -> "1,5jt" untuk label grafik. */
 fun rpSingkat(n: Long): String = when {
     n >= 1_000_000_000 -> String.format(Locale.ROOT, "%.1fM", n / 1e9)
