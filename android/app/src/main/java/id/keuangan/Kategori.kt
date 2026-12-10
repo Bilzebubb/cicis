@@ -29,6 +29,7 @@ fun LayarKategori(s: Setelan, onKembali: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
+                colors = warnaBarPeron(),
                 title = { Text("Kelola kategori") },
                 navigationIcon = { IconButton(onKembali) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Kembali") } },
                 actions = {

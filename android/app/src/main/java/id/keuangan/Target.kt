@@ -39,8 +39,8 @@ fun KartuTarget(t: Target, txs: List<Tx>, saldoAwal: Map<String, Long>, ringkas:
             ?: ("Belum ada setoran 3 bulan terakhir" to false)
     }
 
-    Card(Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable(onClick = onClick)) {
-        Column(Modifier.padding(16.dp)) {
+    Kartu(onClick = onClick) {
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.Flag, null, tint = if (sisa == 0L) Hijau else MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(10.dp))
@@ -51,7 +51,7 @@ fun KartuTarget(t: Target, txs: List<Tx>, saldoAwal: Map<String, Long>, ringkas:
                 Text("${(rasio * 100).toInt().coerceAtMost(100)}%", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             }
             Spacer(Modifier.height(10.dp))
-            LinearProgressIndicator({ rasio.coerceIn(0f, 1f) }, Modifier.fillMaxWidth().height(8.dp), color = if (baik) Hijau else Kuning, drawStopIndicator = {})
+            Garis(rasio, if (baik) Hijau else Kuning, Modifier.fillMaxWidth())
             if (!ringkas) {
                 Text(info, style = MaterialTheme.typography.bodySmall, color = if (baik) MaterialTheme.colorScheme.onSurfaceVariant else Merah, modifier = Modifier.padding(top = 8.dp))
                 Text(
@@ -106,7 +106,7 @@ fun DialogTarget(
                         SegmentedButton(jenis == j, {
                             jenis = j
                             sumber = (if (j == SumberTarget.Dompet) dompet else kategoriTabungan).firstOrNull() ?: ""
-                        }, SegmentedButtonDefaults.itemShape(i, 2)) { Text(label) }
+                        }, SegmentedButtonDefaults.itemShape(i, 2), colors = warnaSegmen(), icon = {}) { Text(label) }
                     }
                 }
                 Text(

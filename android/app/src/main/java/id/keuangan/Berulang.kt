@@ -49,6 +49,7 @@ fun LayarBerulang(s: Setelan, onKembali: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
+                colors = warnaBarPeron(),
                 title = { Text("Transaksi berulang") },
                 navigationIcon = { IconButton(onKembali) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Kembali") } },
             )

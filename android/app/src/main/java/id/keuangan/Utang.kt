@@ -32,8 +32,8 @@ fun KartuUtang(txs: List<Tx>, onBuka: () -> Unit) {
     val sisa = saldoUtang(txs)
     val piutang = sisa.values.filter { it > 0 }.sum()
     val utang = -sisa.values.filter { it < 0 }.sum()
-    Card(Modifier.fillMaxWidth().padding(top = 12.dp).clickable(onClick = onBuka)) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+    Kartu(Modifier.padding(top = 12.dp), onClick = onBuka) {
+        Row(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.Handshake, null, tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.width(12.dp))
             if (piutang == 0L && utang == 0L) {
@@ -43,7 +43,7 @@ fun KartuUtang(txs: List<Tx>, onBuka: () -> Unit) {
                 }
             } else {
                 Angka("Piutang (ditagih)", piutang, Hijau, Modifier.weight(1f))
-                Angka("Utang (dibayar)", utang, Merah, Modifier.weight(1f))
+                Angka("Utang (dibayar)", utang, MaterialTheme.colorScheme.onSurface, Modifier.weight(1f))
             }
         }
     }
@@ -62,6 +62,7 @@ fun LayarUtang(txs: List<Tx>, dompetPilihan: List<String>, onTambah: (Tx) -> Uni
     Scaffold(
         topBar = {
             TopAppBar(
+                colors = warnaBarPeron(),
                 title = { Text("Utang & piutang") },
                 navigationIcon = { IconButton(onKembali) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Kembali") } },
             )
@@ -85,7 +86,7 @@ fun LayarUtang(txs: List<Tx>, dompetPilihan: List<String>, onTambah: (Tx) -> Uni
                     leadingContent = { Avatar(p) },
                     headlineContent = { Text(p, fontWeight = FontWeight.SemiBold) },
                     supportingContent = { Text((if (n > 0) "Berutang ke kamu" else "Kamu berutang") + " · terakhir ${namaHari(terakhir.getValue(p))}") },
-                    trailingContent = { Text("Rp${rp(Math.abs(n))}", color = if (n > 0) Hijau else Merah, fontWeight = FontWeight.SemiBold) },
+                    trailingContent = { Text("Rp${rp(Math.abs(n))}", color = if (n > 0) Hijau else MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold) },
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     modifier = Modifier.clickable { dialog = p to n },
                 )
@@ -155,7 +156,7 @@ fun DialogUtang(pihakAwal: String, sisa: Long, saranPihak: List<String>, dompetP
                 Text(if (aksi.masuk) "Masuk ke" else "Dari", style = MaterialTheme.typography.labelLarge)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(dompetPilihan) { d ->
-                        FilterChip(d == dompet, { dompet = d }, { Text(d) }, leadingIcon = { Box(Modifier.size(8.dp).clip(CircleShape).background(warnaKategori(d))) })
+                        FilterChip(d == dompet, { dompet = d }, { Text(d) }, leadingIcon = { Box(Modifier.size(8.dp).clip(CircleShape).background(warnaDompet(d))) })
                     }
                 }
                 OutlinedTextField(catatan, { catatan = it }, label = { Text("Catatan (opsional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())

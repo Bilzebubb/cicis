@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -25,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import java.security.SecureRandom
 import java.util.Base64
 
@@ -126,7 +128,7 @@ class Setelan(
 fun LayarPengaturan(s: Setelan, onKembali: () -> Unit) {
     BackHandler(onBack = onKembali)
     var dialogPin by remember { mutableStateOf(false) }
-    var dialogSaldo by remember { mutableStateOf<String?>(null) }
+    var kelolaDompet by rememberSaveable { mutableStateOf(false) }
     var kelolaKategori by rememberSaveable { mutableStateOf(false) }
     var lihatBerulang by rememberSaveable { mutableStateOf(false) }
     var dialogJam by remember { mutableStateOf(false) }
@@ -140,6 +142,10 @@ fun LayarPengaturan(s: Setelan, onKembali: () -> Unit) {
         LayarKategori(s) { kelolaKategori = false }
         return
     }
+    if (kelolaDompet) {
+        LayarDompet(s) { kelolaDompet = false }
+        return
+    }
     if (lihatBerulang) {
         LayarBerulang(s) { lihatBerulang = false }
         return
@@ -148,6 +154,7 @@ fun LayarPengaturan(s: Setelan, onKembali: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
+                colors = warnaBarPeron(),
                 title = { Text("Pengaturan") },
                 navigationIcon = { IconButton(onKembali) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Kembali") } },
             )
@@ -273,62 +280,28 @@ fun LayarPengaturan(s: Setelan, onKembali: () -> Unit) {
                 )
             }
             item {
-                Bagian("Saldo awal")
-                Text(
-                    "Isi uang yang sudah ada di tiap dompet saat mulai memakai aplikasi. Tidak dihitung sebagai pemasukan.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
-            }
-            items(dompetTampil(s.dompetAktif, s.saldoAwal)) { d ->
-                ListItem(
-                    leadingContent = { Avatar(d) },
-                    headlineContent = { Text(d) },
-                    trailingContent = { Text(s.saldoAwal[d]?.let { "Rp${rp(it)}" } ?: "Atur", color = MaterialTheme.colorScheme.primary) },
-                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    modifier = Modifier.clickable { dialogSaldo = d },
-                )
-            }
-
-            item {
                 Bagian("Dompet & rekening")
-                Text(
-                    "Hanya dompet yang aktif muncul saat mencatat transaksi.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                val aktif = SEMUA_DOMPET.count { it.first in s.dompetAktif }
+                ListItem(
+                    leadingContent = { Icon(Icons.Filled.AccountBalanceWallet, null) },
+                    headlineContent = { Text("Kelola dompet & rekening") },
+                    supportingContent = { Text("$aktif aktif · saldo awal Rp${rp(s.saldoAwal.values.sum())}") },
+                    trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    modifier = Modifier.clickable { kelolaDompet = true },
                 )
-            }
-            SEMUA_DOMPET.groupBy { it.second }.forEach { (jenis, list) ->
-                if (jenis != JenisDompet.Tunai) item { Text(jenis.label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp)) }
-                items(list) { (nama, _) ->
-                    val aktif = nama in s.dompetAktif
-                    val terakhir = aktif && s.dompetAktif.size == 1 // minimal satu dompet aktif
-                    val ubah = { if (!terakhir) s.ubahDompet(if (aktif) s.dompetAktif - nama else s.dompetAktif + nama) }
-                    ListItem(
-                        leadingContent = { Avatar(nama) },
-                        headlineContent = { Text(nama) },
-                        trailingContent = { Checkbox(aktif, { ubah() }, enabled = !terakhir) },
-                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                        modifier = Modifier.clickable(enabled = !terakhir) { ubah() },
-                    )
-                }
             }
         }
     }
 
-    dialogSaldo?.let { d ->
-        DialogSaldoAwal(d, s.saldoAwal[d], onTutup = { dialogSaldo = null }) { n ->
-            s.ubahSaldoAwal(if (n == null) s.saldoAwal - d else s.saldoAwal + (d to n))
-            dialogSaldo = null
-        }
-    }
     if (dialogJam) DialogJam(s.jamPengingat, onTutup = { dialogJam = false }) { s.ubahJam(it); dialogJam = false }
     if (dialogPin) DialogPin(onTutup = { dialogPin = false }) { s.aturPin(it); dialogPin = false }
 }
 
 @Composable
 private fun Bagian(judul: String) = Text(
-    judul, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+    judul.uppercase(), style = MaterialTheme.typography.titleSmall, fontFamily = BarlowRapat, fontWeight = FontWeight.Bold,
+    letterSpacing = 1.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
     modifier = Modifier.padding(start = 16.dp, top = 24.dp, bottom = 4.dp),
 )
 

@@ -1,17 +1,18 @@
 package id.keuangan
 
-import android.os.Build
 import android.os.Bundle
 import android.content.Intent
 import android.net.Uri
 import android.view.WindowManager
-import android.widget.Toast
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.SystemBarStyle
+import androidx.lifecycle.lifecycleScope
+import androidx.compose.foundation.background
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
@@ -26,8 +27,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.RoundedCornerShape
 import kotlinx.coroutines.launch
 import java.io.File
 import java.time.LocalDate
@@ -87,7 +94,7 @@ class MainActivity : FragmentActivity() { // FragmentActivity: dibutuhkan Biomet
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(statusBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT))
         fileTx = File(filesDir, "keuangan.tsv")
         fileAnggaran = File(filesDir, "anggaran.tsv")
         txs = try { muat(fileTx) } catch (e: Exception) {
@@ -155,6 +162,7 @@ class MainActivity : FragmentActivity() { // FragmentActivity: dibutuhkan Biomet
                         bukaForm = bukaForm, selesaiBuka = { bukaForm = null },
                         ekspor = { ekspor.launch("keuangan-backup-${LocalDate.now()}.tsv") },
                         impor = { impor.launch(arrayOf("text/*", "application/octet-stream")) },
+                        snackbar = snackbar,
                     )
                 }
             }
@@ -279,19 +287,70 @@ class MainActivity : FragmentActivity() { // FragmentActivity: dibutuhkan Biomet
         runCatching { simpanPeta(fileSaldoAwal, baru) }.onSuccess { saldoAwal = baru }.onFailure { pesan("Gagal menyimpan: ${it.message}") }
     }
 
-    private fun pesan(s: String) = Toast.makeText(this, s, Toast.LENGTH_LONG).show()
+    // pesan lewat snackbar Scaffold (bukan Toast); antre sampai Scaffold tampil, mis. setelah layar kunci dibuka
+    private val snackbar = SnackbarHostState()
+    private fun pesan(s: String) { lifecycleScope.launch { snackbar.showSnackbar(s, withDismissAction = true, duration = SnackbarDuration.Long) } }
 }
+
+// Dunia visual: signage Commuter Line. Biru tua peron + putih rambu, merah hanya untuk aksi utama.
+private val TemaTerang = lightColorScheme(
+    primary = Color(0xFF14213D), onPrimary = Color.White,
+    primaryContainer = Color(0xFFE3E7F0), onPrimaryContainer = Color(0xFF14213D),
+    secondary = Color(0xFF5A6378), onSecondary = Color.White,
+    secondaryContainer = Color(0xFFE6E8EE), onSecondaryContainer = Color(0xFF14213D),
+    tertiary = Color(0xFFD7263D), onTertiary = Color.White,
+    tertiaryContainer = Color(0xFFFBE3E6), onTertiaryContainer = Color(0xFF7A0F1F),
+    background = Color(0xFFF5F6F8), onBackground = Color(0xFF14213D),
+    surface = Color(0xFFF5F6F8), onSurface = Color(0xFF14213D),
+    surfaceVariant = Color(0xFFE7E9EE), onSurfaceVariant = Color(0xFF5A6378),
+    surfaceContainerLowest = Color.White, surfaceContainerLow = Color.White,
+    surfaceContainer = Color(0xFFFAFBFC), surfaceContainerHigh = Color.White, surfaceContainerHighest = Color(0xFFEEF0F3),
+    outline = Color(0xFF8A90A0), outlineVariant = Color(0xFFE4E7EC),
+    error = Color(0xFFB91C1C), onError = Color.White,
+)
+private val TemaGelap = darkColorScheme(
+    primary = Color(0xFFB4C6F6), onPrimary = Color(0xFF0E1A33),
+    primaryContainer = Color(0xFF22325A), onPrimaryContainer = Color(0xFFE3E7F0),
+    secondary = Color(0xFF9AA3B5), onSecondary = Color(0xFF14213D),
+    secondaryContainer = Color(0xFF2A3349), onSecondaryContainer = Color(0xFFE6E8EE),
+    tertiary = Color(0xFFD7263D), onTertiary = Color.White,
+    tertiaryContainer = Color(0xFF4A1620), onTertiaryContainer = Color(0xFFFFD9DE),
+    background = Color(0xFF15171C), onBackground = Color(0xFFECEEF2),
+    surface = Color(0xFF15171C), onSurface = Color(0xFFECEEF2),
+    surfaceVariant = Color(0xFF2A2E36), onSurfaceVariant = Color(0xFFA9AFBB),
+    surfaceContainerLowest = Color(0xFF101216), surfaceContainerLow = Color(0xFF1D2026),
+    surfaceContainer = Color(0xFF22252C), surfaceContainerHigh = Color(0xFF282C34), surfaceContainerHighest = Color(0xFF30343D),
+    outline = Color(0xFF6B7180), outlineVariant = Color(0xFF2C3039),
+    error = Color(0xFFF87171), onError = Color(0xFF450A0A),
+)
+
+private val Barlow = FontFamily(
+    Font(R.font.barlow_regular, FontWeight.Normal), Font(R.font.barlow_medium, FontWeight.Medium),
+    Font(R.font.barlow_semibold, FontWeight.SemiBold), Font(R.font.barlow_bold, FontWeight.Bold),
+)
+/** Huruf papan nama: angka besar dan judul. */
+val BarlowRapat = FontFamily(Font(R.font.barlow_semicondensed_semibold, FontWeight.SemiBold), Font(R.font.barlow_semicondensed_bold, FontWeight.Bold))
+
+// Angka tabular: digit selebar sama, jadi nominal rupiah rata dan tidak "loncat" saat berubah.
+private val Huruf = Typography().run {
+    fun TextStyle.b() = copy(fontFamily = Barlow, fontFeatureSettings = "tnum")
+    fun TextStyle.r() = copy(fontFamily = BarlowRapat, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum")
+    Typography(
+        displayLarge.r(), displayMedium.r(), displaySmall.r(),
+        headlineLarge.r(), headlineMedium.r(), headlineSmall.r(),
+        titleLarge.r().copy(fontWeight = FontWeight.SemiBold), titleMedium.b().copy(fontWeight = FontWeight.SemiBold), titleSmall.b(),
+        bodyLarge.b(), bodyMedium.b(), bodySmall.b(),
+        labelLarge.b(), labelMedium.b(), labelSmall.b(),
+    )
+}
+
+private val Bentuk = Shapes(
+    small = RoundedCornerShape(6.dp), medium = RoundedCornerShape(10.dp), large = RoundedCornerShape(14.dp),
+)
 
 @Composable
 fun Tema(content: @Composable () -> Unit) {
-    val gelap = isSystemInDarkTheme()
-    val ctx = LocalContext.current
-    val warna = when {
-        Build.VERSION.SDK_INT >= 31 -> if (gelap) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
-        gelap -> darkColorScheme()
-        else -> lightColorScheme()
-    }
-    MaterialTheme(colorScheme = warna, content = content)
+    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) TemaGelap else TemaTerang, typography = Huruf, shapes = Bentuk, content = content)
 }
 
 enum class Tab(val label: String, val ikon: ImageVector) {
@@ -314,6 +373,7 @@ fun App(
     selesaiBuka: () -> Unit,
     ekspor: () -> Unit,
     impor: () -> Unit,
+    snackbar: SnackbarHostState,
 ) {
     var tab by rememberSaveable { mutableStateOf(Tab.Beranda) }
     var bulanStr by rememberSaveable { mutableStateOf(YearMonth.now().toString()) }
@@ -323,7 +383,6 @@ fun App(
     var pengaturan by rememberSaveable { mutableStateOf(false) }
     var jadwal by remember { mutableStateOf<Berulang?>(null) } // jadwal yang diketuk di kartu Akan datang
     var utang by rememberSaveable { mutableStateOf(false) }
-    val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val txsKini by rememberUpdatedState(txs)
     var jenisBaru by rememberSaveable { mutableIntStateOf(0) }
@@ -344,10 +403,11 @@ fun App(
     Scaffold(
         topBar = {
             TopAppBar(
+                colors = warnaBarPeron(),
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton({ bulanStr = bulan.minusMonths(1).toString() }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Bulan sebelumnya") }
-                        Text(namaBulan(bulan), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f, fill = false))
+                        Text(namaBulan(bulan).uppercase(), letterSpacing = 0.5.sp, modifier = Modifier.weight(1f, fill = false))
                         IconButton({ bulanStr = bulan.plusMonths(1).toString() }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Bulan berikutnya") }
                     }
                 },
@@ -364,14 +424,30 @@ fun App(
             )
         },
         bottomBar = {
-            NavigationBar {
-                Tab.entries.forEach { t -> NavigationBarItem(selected = tab == t, onClick = { tab = t }, icon = { Icon(t.ikon, null) }, label = { Text(t.label) }) }
+            Column {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+                    // penanda tab aktif = garis merah di bawah label (seperti penanda jalur), bukan pil M3
+                    val warnaTab = NavigationBarItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.onSurface, selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                        indicatorColor = Color.Transparent,
+                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant, unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Tab.entries.forEach { t ->
+                        NavigationBarItem(selected = tab == t, onClick = { tab = t }, icon = { Icon(t.ikon, null) }, label = {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(t.label, fontWeight = if (tab == t) FontWeight.SemiBold else FontWeight.Medium)
+                                Box(Modifier.padding(top = 4.dp).size(24.dp, 3.dp).background(if (tab == t) MaterialTheme.colorScheme.tertiary else Color.Transparent, RoundedCornerShape(2.dp)))
+                            }
+                        }, colors = warnaTab, alwaysShowLabel = true)
+                    }
+                }
             }
         },
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
             if (tab == Tab.Beranda || tab == Tab.Transaksi) {
-                ExtendedFloatingActionButton(onClick = { jenisBaru = 0; edit = -1 }, icon = { Icon(Icons.Filled.Add, null) }, text = { Text("Transaksi") })
+                ExtendedFloatingActionButton(onClick = { jenisBaru = 0; edit = -1 }, icon = { Icon(Icons.Filled.Add, null) }, text = { Text("CATAT", fontFamily = BarlowRapat, fontWeight = FontWeight.Bold, letterSpacing = 1.sp) }, containerColor = MaterialTheme.colorScheme.tertiary, contentColor = MaterialTheme.colorScheme.onTertiary)
             }
         },
     ) { pad ->

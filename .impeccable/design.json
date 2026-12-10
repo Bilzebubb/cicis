@@ -1,0 +1,748 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-10T04:12:48+00:00",
+  "title": "Design System: Cicis",
+  "extensions": {
+    "colorMeta": {
+      "peron-navy": {
+        "role": "primary",
+        "displayName": "Platform-Board Navy",
+        "canonical": "#14213D",
+        "tonalRamp": [
+          "#080B12",
+          "#1E2532",
+          "#374257",
+          "#53617E",
+          "#7382A1",
+          "#99A5BE",
+          "#C0C9DB",
+          "#E9EFF9"
+        ]
+      },
+      "peron-navy-dark": {
+        "role": "primary",
+        "displayName": "Platform-Board Navy (night)",
+        "canonical": "#3B5BA9",
+        "tonalRamp": [
+          "#080B12",
+          "#1F2532",
+          "#394257",
+          "#54617E",
+          "#7582A1",
+          "#9AA5BE",
+          "#C1C9DB",
+          "#EAEEF9"
+        ]
+      },
+      "on-peron": {
+        "role": "primary",
+        "displayName": "On-Board White",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#A5A5A5",
+          "#C9C9C9",
+          "#EEEEEE"
+        ]
+      },
+      "action-red": {
+        "role": "secondary",
+        "displayName": "Action Red",
+        "canonical": "#D7263D",
+        "tonalRamp": [
+          "#1E0103",
+          "#4B040E",
+          "#7D0C1D",
+          "#B3162E",
+          "#DC454F",
+          "#F27D7D",
+          "#FFAFAD",
+          "#FFE0DE"
+        ]
+      },
+      "action-red-container": {
+        "role": "secondary",
+        "displayName": "Action Red Container",
+        "canonical": "#FBE3E6",
+        "tonalRamp": [
+          "#0E0A0A",
+          "#2B2324",
+          "#4B3E40",
+          "#6E5C5E",
+          "#907D7F",
+          "#B0A1A2",
+          "#D1C6C7",
+          "#F3EDED"
+        ]
+      },
+      "on-action-red-container": {
+        "role": "secondary",
+        "displayName": "On Action Red Container",
+        "canonical": "#7A0F1F",
+        "tonalRamp": [
+          "#180505",
+          "#401517",
+          "#6C292C",
+          "#9B3F42",
+          "#C26162",
+          "#DB8D8C",
+          "#F2B9B7",
+          "#FFE5E4"
+        ]
+      },
+      "signage-white": {
+        "role": "neutral",
+        "displayName": "Signage White",
+        "canonical": "#F5F6F8",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252524",
+          "#424240",
+          "#61615F",
+          "#828280",
+          "#A5A5A3",
+          "#C9C9C8",
+          "#EEEEEE"
+        ]
+      },
+      "section-white": {
+        "role": "neutral",
+        "displayName": "Section White",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#A5A5A5",
+          "#C9C9C9",
+          "#EEEEEE"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#14213D",
+        "tonalRamp": [
+          "#080B12",
+          "#1E2532",
+          "#374257",
+          "#53617E",
+          "#7382A1",
+          "#99A5BE",
+          "#C0C9DB",
+          "#E9EFF9"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Muted Ink",
+        "canonical": "#5A6378",
+        "tonalRamp": [
+          "#090B0F",
+          "#21252E",
+          "#3C424F",
+          "#596174",
+          "#7A8296",
+          "#9EA5B5",
+          "#C4C9D5",
+          "#EBEEF5"
+        ]
+      },
+      "outline": {
+        "role": "neutral",
+        "displayName": "Outline",
+        "canonical": "#8A90A0",
+        "tonalRamp": [
+          "#0A0B0E",
+          "#23252B",
+          "#3E424B",
+          "#5C616E",
+          "#7D8290",
+          "#A1A5B0",
+          "#C6C9D1",
+          "#ECEEF3"
+        ]
+      },
+      "rule-line": {
+        "role": "neutral",
+        "displayName": "Rule Line",
+        "canonical": "#E4E7EC",
+        "tonalRamp": [
+          "#0B0B0A",
+          "#252523",
+          "#42423F",
+          "#61615D",
+          "#83837E",
+          "#A5A5A1",
+          "#C9C9C6",
+          "#EEEEED"
+        ]
+      },
+      "surface-variant": {
+        "role": "neutral",
+        "displayName": "Surface Variant",
+        "canonical": "#E7E9EE",
+        "tonalRamp": [
+          "#0B0B0A",
+          "#252523",
+          "#42423F",
+          "#61615D",
+          "#83837E",
+          "#A5A5A1",
+          "#C9C9C6",
+          "#EEEEED"
+        ]
+      },
+      "surface-highest": {
+        "role": "neutral",
+        "displayName": "Surface Highest",
+        "canonical": "#EEF0F3",
+        "tonalRamp": [
+          "#0B0B0A",
+          "#252523",
+          "#42423F",
+          "#61615E",
+          "#83837F",
+          "#A5A5A2",
+          "#C9C9C7",
+          "#EEEEED"
+        ]
+      },
+      "primary-container": {
+        "role": "neutral",
+        "displayName": "Primary Container",
+        "canonical": "#E3E7F0",
+        "tonalRamp": [
+          "#0A0B0D",
+          "#242528",
+          "#404247",
+          "#5E6168",
+          "#7F828A",
+          "#A2A5AB",
+          "#C7C9CD",
+          "#EDEEF1"
+        ]
+      },
+      "night-bg": {
+        "role": "neutral",
+        "displayName": "Night Background",
+        "canonical": "#15171C",
+        "tonalRamp": [
+          "#0A0B0E",
+          "#22252C",
+          "#3D424C",
+          "#5B6170",
+          "#7C8292",
+          "#A0A5B1",
+          "#C5C9D2",
+          "#ECEEF4"
+        ]
+      },
+      "night-section": {
+        "role": "neutral",
+        "displayName": "Night Section",
+        "canonical": "#1D2026",
+        "tonalRamp": [
+          "#090B0F",
+          "#22252D",
+          "#3D424E",
+          "#5A6172",
+          "#7B8294",
+          "#9FA5B4",
+          "#C5C9D4",
+          "#ECEEF5"
+        ]
+      },
+      "night-container": {
+        "role": "neutral",
+        "displayName": "Night Container",
+        "canonical": "#22252C",
+        "tonalRamp": [
+          "#090B0F",
+          "#21252E",
+          "#3C424F",
+          "#596174",
+          "#7A8296",
+          "#9EA5B5",
+          "#C4C9D5",
+          "#EBEEF5"
+        ]
+      },
+      "night-ink": {
+        "role": "neutral",
+        "displayName": "Night Ink",
+        "canonical": "#ECEEF2",
+        "tonalRamp": [
+          "#0B0B0C",
+          "#242527",
+          "#414245",
+          "#5F6166",
+          "#808287",
+          "#A4A5A9",
+          "#C8C9CC",
+          "#EEEEF0"
+        ]
+      },
+      "night-ink-muted": {
+        "role": "neutral",
+        "displayName": "Night Muted Ink",
+        "canonical": "#A9AFBB",
+        "tonalRamp": [
+          "#0A0B0E",
+          "#22252C",
+          "#3D424D",
+          "#5A6170",
+          "#7B8292",
+          "#9FA5B2",
+          "#C5C9D2",
+          "#ECEEF4"
+        ]
+      },
+      "night-rule-line": {
+        "role": "neutral",
+        "displayName": "Night Rule Line",
+        "canonical": "#2C3039",
+        "tonalRamp": [
+          "#090B10",
+          "#21252E",
+          "#3C4250",
+          "#596175",
+          "#798297",
+          "#9EA5B6",
+          "#C4C9D6",
+          "#EBEEF6"
+        ]
+      },
+      "night-primary": {
+        "role": "primary",
+        "displayName": "Night Primary",
+        "canonical": "#B4C6F6",
+        "tonalRamp": [
+          "#080B12",
+          "#1F2533",
+          "#394158",
+          "#556080",
+          "#7581A3",
+          "#9AA5C0",
+          "#C1C9DC",
+          "#EAEEFA"
+        ]
+      },
+      "income-green": {
+        "role": "semantic",
+        "displayName": "Income Green",
+        "canonical": "#047857",
+        "tonalRamp": [
+          "#010F08",
+          "#052D1F",
+          "#0E4E39",
+          "#197254",
+          "#429475",
+          "#79B49A",
+          "#ABD4C1",
+          "#DEF5EA"
+        ]
+      },
+      "income-green-night": {
+        "role": "semantic",
+        "displayName": "Income Green (night)",
+        "canonical": "#34D399",
+        "tonalRamp": [
+          "#001006",
+          "#002F1A",
+          "#005231",
+          "#00784A",
+          "#009B6A",
+          "#60BA92",
+          "#9DD9BC",
+          "#D6F8E7"
+        ]
+      },
+      "warning-red": {
+        "role": "semantic",
+        "displayName": "Warning Red",
+        "canonical": "#B91C1C",
+        "tonalRamp": [
+          "#1C0202",
+          "#480B09",
+          "#791916",
+          "#AD2823",
+          "#D54F45",
+          "#EC8377",
+          "#FFB3A9",
+          "#FFE2DC"
+        ]
+      },
+      "warning-red-night": {
+        "role": "semantic",
+        "displayName": "Warning Red (night)",
+        "canonical": "#F87171",
+        "tonalRamp": [
+          "#1A0304",
+          "#441012",
+          "#732124",
+          "#A53338",
+          "#CC5858",
+          "#E48784",
+          "#F9B5B2",
+          "#FFE3E1"
+        ]
+      },
+      "caution-amber": {
+        "role": "semantic",
+        "displayName": "Caution Amber",
+        "canonical": "#B45309",
+        "tonalRamp": [
+          "#180600",
+          "#3F1801",
+          "#6B2E02",
+          "#9A4504",
+          "#BF6733",
+          "#D8926C",
+          "#F0BCA1",
+          "#FFE7D8"
+        ]
+      },
+      "caution-amber-night": {
+        "role": "semantic",
+        "displayName": "Caution Amber (night)",
+        "canonical": "#FBBF24",
+        "tonalRamp": [
+          "#140900",
+          "#372000",
+          "#5D3A00",
+          "#875600",
+          "#AB7800",
+          "#C69F4A",
+          "#E1C68E",
+          "#FDEDCD"
+        ]
+      },
+      "line-blue": {
+        "role": "tertiary",
+        "displayName": "KRL Line Blue",
+        "canonical": "#1B6FD8",
+        "tonalRamp": [
+          "#010A1F",
+          "#04244D",
+          "#0B4081",
+          "#145EB9",
+          "#3B81E0",
+          "#72A7F1",
+          "#A6CCFF",
+          "#DAF0FF"
+        ]
+      },
+      "line-pink": {
+        "role": "tertiary",
+        "displayName": "KRL Line Pink",
+        "canonical": "#E0599B",
+        "tonalRamp": [
+          "#1A020D",
+          "#420D29",
+          "#701C48",
+          "#A12D69",
+          "#C8528B",
+          "#E083AC",
+          "#F7B2CE",
+          "#FFE2F1"
+        ]
+      },
+      "line-green": {
+        "role": "tertiary",
+        "displayName": "KRL Line Green",
+        "canonical": "#1E9E5A",
+        "tonalRamp": [
+          "#001004",
+          "#002E14",
+          "#005127",
+          "#00763C",
+          "#31995C",
+          "#70B888",
+          "#A6D7B4",
+          "#DBF7E2"
+        ]
+      },
+      "line-orange": {
+        "role": "tertiary",
+        "displayName": "KRL Line Orange",
+        "canonical": "#F28C28",
+        "tonalRamp": [
+          "#180600",
+          "#3F1900",
+          "#6B2E00",
+          "#9A4600",
+          "#C06900",
+          "#D9935B",
+          "#F0BD97",
+          "#FFE8D2"
+        ]
+      },
+      "line-purple": {
+        "role": "tertiary",
+        "displayName": "KRL Line Purple",
+        "canonical": "#7B4FC9",
+        "tonalRamp": [
+          "#0E061D",
+          "#2A194A",
+          "#4A2F7B",
+          "#6C46B1",
+          "#8D69D7",
+          "#AD94EA",
+          "#CEBEFC",
+          "#F1E8FF"
+        ]
+      },
+      "line-teal": {
+        "role": "tertiary",
+        "displayName": "KRL Line Teal",
+        "canonical": "#0E9AA7",
+        "tonalRamp": [
+          "#000E11",
+          "#002C31",
+          "#004C55",
+          "#00707B",
+          "#26929E",
+          "#6BB2BB",
+          "#A3D3D9",
+          "#D9F5F8"
+        ]
+      },
+      "line-brown": {
+        "role": "tertiary",
+        "displayName": "KRL Line Brown",
+        "canonical": "#8A5A2B",
+        "tonalRamp": [
+          "#120903",
+          "#34200D",
+          "#593A1D",
+          "#81572E",
+          "#A5784F",
+          "#C19D7E",
+          "#DEC4AD",
+          "#FBEBDE"
+        ]
+      },
+      "line-mustard": {
+        "role": "tertiary",
+        "displayName": "KRL Line Mustard",
+        "canonical": "#C9A100",
+        "tonalRamp": [
+          "#120A00",
+          "#322300",
+          "#563E00",
+          "#7E5C00",
+          "#A07E00",
+          "#BDA355",
+          "#DAC894",
+          "#F9EED0"
+        ]
+      },
+      "line-magenta": {
+        "role": "tertiary",
+        "displayName": "KRL Line Magenta",
+        "canonical": "#B5179E",
+        "tonalRamp": [
+          "#1E0103",
+          "#4B040E",
+          "#7D0C1D",
+          "#B3162E",
+          "#DC454F",
+          "#F27D7D",
+          "#FFAFAD",
+          "#FFE0DE"
+        ]
+      },
+      "line-slate": {
+        "role": "tertiary",
+        "displayName": "KRL Line Slate",
+        "canonical": "#5A6378",
+        "tonalRamp": [
+          "#090B0F",
+          "#21252E",
+          "#3C424F",
+          "#596174",
+          "#7A8296",
+          "#9EA5B5",
+          "#C4C9D5",
+          "#EBEEF5"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Total balance in the Beranda band."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Large figures in headers."
+      },
+      "title-large": {
+        "displayName": "Title Large",
+        "purpose": "Top-bar title; Masuk/Keluar figures in the band."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Transaction category and amount; row titles."
+      },
+      "signage": {
+        "displayName": "Signage",
+        "purpose": "Uppercase section headings, CATAT, SIMPAN."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Secondary lines and dialog text."
+      },
+      "body-large": {
+        "displayName": "Body Large",
+        "purpose": "Wallet names and balances (SemiBold)."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Navigation labels, field labels, chart axes."
+      }
+    },
+    "shadows": [],
+    "motion": [],
+    "breakpoints": []
+  },
+  "components": [
+    {
+      "name": "Catat FAB",
+      "kind": "button",
+      "refersTo": "fab-catat",
+      "description": "Primary action, the only red action in the app; on Beranda and Transaksi.",
+      "html": "<button class=\"ds-fab\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z\" fill=\"currentColor\"/></svg>CATAT</button>",
+      "css": ".ds-fab{display:inline-flex;align-items:center;gap:12px;height:56px;padding:0 20px 0 16px;border:none;border-radius:14px;background:#D7263D;color:#fff;font-size:14px;font-family:'Barlow Semi Condensed','Barlow',sans-serif;font-weight:700;letter-spacing:1px;text-transform:uppercase;box-shadow:0 3px 6px rgba(0,0,0,.2);cursor:pointer;transition:filter .15s}.ds-fab:hover{filter:brightness(1.08)}.ds-fab:focus-visible{outline:3px solid #14213D;outline-offset:2px}.ds-fab:active{filter:brightness(.92)}"
+    },
+    {
+      "name": "Top Bar",
+      "kind": "nav",
+      "refersTo": "top-bar",
+      "description": "White bar with navy ink and month switcher; fuses with the white balance band on Beranda.",
+      "html": "<div class=\"ds-bar\"><button aria-label=\"Bulan sebelumnya\">&#8249;</button><span>DESEMBER 2026</span><button aria-label=\"Bulan berikutnya\">&#8250;</button><span class=\"ds-sp\"></span><button aria-label=\"Menu\">&#8942;</button></div>",
+      "css": ".ds-bar{display:flex;align-items:center;height:64px;padding:0 4px;background:#fff;color:#14213D;font-family:'Barlow Semi Condensed',sans-serif;font-weight:600;font-size:22px;letter-spacing:.5px}.ds-bar button{width:48px;height:48px;border:none;background:none;color:#14213D;font-size:24px;border-radius:50%;cursor:pointer}.ds-bar button:hover{background:rgba(20,33,61,.06)}.ds-bar button:focus-visible{outline:2px solid #14213D}.ds-sp{flex:1}"
+    },
+    {
+      "name": "Balance Band",
+      "kind": "card",
+      "refersTo": "balance-band",
+      "description": "Total balance in navy ink on a white panel, with month income and spending.",
+      "html": "<div class=\"ds-band\"><div class=\"ds-lab\">SALDO TOTAL</div><div class=\"ds-big\">Rp4.250.000</div><div class=\"ds-row\"><div><div class=\"ds-l\">Masuk bulan ini</div><div class=\"ds-n\">+Rp5.000.000</div></div><div><div class=\"ds-l\">Keluar bulan ini</div><div class=\"ds-n\">&minus;Rp1.875.000</div></div></div></div>",
+      "css": ".ds-band{background:#fff;color:#14213D;padding:4px 20px 24px;font-family:'Barlow',sans-serif;font-variant-numeric:tabular-nums;}.ds-lab{font-size:12px;font-weight:500;letter-spacing:1px;color:#5A6378}.ds-big{font-family:'Barlow Semi Condensed',sans-serif;font-weight:700;font-size:36px;line-height:44px;font-variant-numeric:tabular-nums}.ds-row{display:flex;margin-top:16px}.ds-row>div{flex:1}.ds-l{font-size:12px;color:#5A6378}.ds-n{font-family:'Barlow Semi Condensed',sans-serif;font-weight:600;font-size:22px;font-variant-numeric:tabular-nums}"
+    },
+    {
+      "name": "Navigation Bar",
+      "kind": "nav",
+      "refersTo": "nav-bar",
+      "description": "Four tabs; active tab gets ink label and a red under-label marker, no pill.",
+      "html": "<nav class=\"ds-nav\"><a class=\"on\" href=\"#\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z\" fill=\"currentColor\"/></svg><span>Beranda</span><i></i></a><a href=\"#\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z\" fill=\"currentColor\"/></svg><span>Transaksi</span><i></i></a></nav>",
+      "css": ".ds-nav{display:flex;background:#fff;border-top:1px solid #E4E7EC;font-family:'Barlow',sans-serif;font-variant-numeric:tabular-nums;}.ds-nav a{flex:1;display:flex;flex-direction:column;align-items:center;padding:12px 0 8px;color:#5A6378;text-decoration:none;font-size:12px;font-weight:500}.ds-nav a.on{color:#14213D;font-weight:600}.ds-nav i{display:block;width:24px;height:3px;margin-top:4px;border-radius:2px}.ds-nav a.on i{background:#D7263D}.ds-nav a:hover{color:#14213D}.ds-nav a:focus-visible{outline:2px solid #14213D;outline-offset:-2px}"
+    },
+    {
+      "name": "Section Heading",
+      "kind": "custom",
+      "refersTo": "section-heading",
+      "description": "Uppercase signage heading naming a section, optional action on the right.",
+      "html": "<div class=\"ds-h\"><span>TRANSAKSI TERBARU</span><button>Lihat semua</button></div>",
+      "css": ".ds-h{display:flex;align-items:center;padding:20px 20px 4px}.ds-h span{flex:1;font-size:14px;color:#5A6378;font-family:'Barlow Semi Condensed','Barlow',sans-serif;font-weight:700;letter-spacing:1px;text-transform:uppercase;}.ds-h button{border:none;background:none;color:#14213D;font-family:'Barlow',sans-serif;font-weight:500;font-size:14px;padding:10px 12px;border-radius:20px;cursor:pointer}.ds-h button:hover{background:#E3E7F0}.ds-h button:focus-visible{outline:2px solid #14213D}"
+    },
+    {
+      "name": "Transaction Row (Rel)",
+      "kind": "custom",
+      "refersTo": "item-transaksi",
+      "description": "Signature: wallet-colored rail with an amount-sized station ring; transfer is a two-color rail.",
+      "html": "<div class=\"ds-tx\"><div class=\"ds-rel\" style=\"--c:#0E9AA7;--c2:#0E9AA7;--r:9px\"><b></b></div><div class=\"ds-t\"><div>Makan</div><small>Senin &middot; GoPay &middot; nasi padang</small></div><div class=\"ds-a\">&minus;Rp25.000</div></div><div class=\"ds-tx\"><div class=\"ds-rel\" style=\"--c:#047857;--c2:#047857;--r:13px\"><b></b></div><div class=\"ds-t\"><div>Gaji</div><small>Senin &middot; BCA</small></div><div class=\"ds-a ds-in\">+Rp5.000.000</div></div><div class=\"ds-tx\"><div class=\"ds-rel\" style=\"--c:#1B6FD8;--c2:#0E9AA7;--r:10px\"><b style=\"border-color:#14213D\"></b></div><div class=\"ds-t\"><div>BCA &rarr; GoPay</div><small>Transfer</small></div><div class=\"ds-a ds-mu\">Rp200.000</div></div>",
+      "css": ".ds-tx{display:flex;align-items:center;min-height:64px;padding:0 24px 0 20px;font-family:'Barlow',sans-serif;font-variant-numeric:tabular-nums;cursor:pointer}.ds-tx:hover{background:rgba(20,33,61,.04)}.ds-rel{position:relative;width:32px;align-self:stretch;background:linear-gradient(var(--c) 50%,var(--c2) 50%) center/6px 100% no-repeat}.ds-rel b{position:absolute;left:50%;top:50%;width:calc(var(--r)*2);height:calc(var(--r)*2);transform:translate(-50%,-50%);border-radius:50%;background:#F5F6F8;border:3px solid var(--c);box-sizing:border-box}.ds-t{flex:1;padding:10px 12px}.ds-t div{font-weight:600;font-size:16px;color:#14213D}.ds-t small{font-size:14px;color:#5A6378}.ds-a{font-weight:600;font-size:16px;color:#14213D}.ds-in{color:#047857}.ds-mu{color:#5A6378}"
+    },
+    {
+      "name": "Wallet Line (Garis)",
+      "kind": "custom",
+      "refersTo": "kartu",
+      "description": "Signature: one line per wallet, length = share of the largest balance, station ring at the end.",
+      "html": "<div class=\"ds-jalur\"><div class=\"ds-w\"><span>BCA</span><div class=\"ds-g\" style=\"--c:#1B6FD8;--p:100%\"><i></i></div><em>Rp3.100.000</em></div><div class=\"ds-w\"><span>GoPay</span><div class=\"ds-g\" style=\"--c:#0E9AA7;--p:28%\"><i></i></div><em>Rp850.000</em></div><div class=\"ds-w\"><span>Tunai</span><div class=\"ds-g\" style=\"--c:#8A5A2B;--p:9%\"><i></i></div><em>Rp300.000</em></div></div>",
+      "css": ".ds-jalur{background:#fff;padding:4px 20px 8px;border-bottom:1px solid #E4E7EC;font-family:'Barlow',sans-serif;font-variant-numeric:tabular-nums;}.ds-w{display:flex;align-items:center;min-height:48px;font-weight:600;font-size:16px;color:#14213D;cursor:pointer}.ds-w:hover{background:rgba(20,33,61,.03)}.ds-w span{width:92px}.ds-w em{font-style:normal}.ds-g{position:relative;flex:1;height:18px;margin:0 8px;background:linear-gradient(#E4E7EC,#E4E7EC) center/100% 2px no-repeat}.ds-g i{position:absolute;left:0;top:6px;height:6px;width:calc(var(--p) - 6px);min-width:6px;background:var(--c);border-radius:3px}.ds-g i::after{content:'';position:absolute;right:-6px;top:-3px;width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid var(--c);box-sizing:border-box}"
+    },
+    {
+      "name": "Segmented Jenis",
+      "kind": "chip",
+      "refersTo": "segmented-active",
+      "description": "Keluar/Masuk/Transfer; selected segment filled navy, no check icon.",
+      "html": "<div class=\"ds-seg\"><button class=\"on\">Keluar</button><button>Masuk</button><button>Transfer</button></div>",
+      "css": ".ds-seg{display:flex}.ds-seg button{flex:1;height:40px;border:1px solid #8A90A0;margin-left:-1px;background:none;color:#14213D;font-family:'Barlow',sans-serif;font-weight:500;font-size:14px;cursor:pointer}.ds-seg button:first-child{border-radius:20px 0 0 20px}.ds-seg button:last-child{border-radius:0 20px 20px 0}.ds-seg button.on{background:#14213D;border-color:#14213D;color:#fff}.ds-seg button:hover:not(.on){background:#E3E7F0}.ds-seg button:focus-visible{outline:2px solid #D7263D;outline-offset:1px}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "",
+      "description": "Material outlined field; amounts take an Rp prefix.",
+      "html": "<label class=\"ds-f\"><span>Jumlah</span><div><b>Rp </b><input value=\"25.000\"></div></label>",
+      "css": ".ds-f{display:block;position:relative;font-family:'Barlow',sans-serif;font-variant-numeric:tabular-nums;}.ds-f span{position:absolute;top:-8px;left:12px;padding:0 4px;background:#F5F6F8;font-size:12px;color:#5A6378}.ds-f div{display:flex;align-items:center;height:56px;padding:0 16px;border:1px solid #8A90A0;border-radius:6px}.ds-f b{font-weight:400;color:#5A6378}.ds-f input{flex:1;border:none;background:none;font:inherit;font-size:16px;color:#14213D;outline:none}.ds-f div:hover{border-color:#14213D}.ds-f div:focus-within{border:2px solid #14213D;padding:0 15px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Peta Jalur KRL",
+    "overview": "Cicis is drawn as the signage of the Jabodetabek Commuter Line. Every wallet is a colored line and every transaction is a station on it. The platform-board navy carries the shell (top bar, balance band, full-screen form bar), white signage panels carry the content, and the line colors of the KRL map carry identity: wallets, categories and chart series. The thesis is a refusal of the grey Material card stack with letter avatars that every finance app ships.\n\nThe density is that of a station board read while walking: one tall condensed number, then flat full-bleed rows separated by hairlines, each row anchored on the left by a colored rail and a ring-shaped station dot. Hierarchy comes from type (condensed uppercase signage headings, tabular figures), never from stacked elevation. Red is scarce and has one job, the primary action and the active tab marker. Spending is written in neutral ink, income in green, and red-family color appears otherwise only as a warning.\n\nThe world works in both themes. At night the board navy deepens slightly and the white panels turn to a blue-black (night-bg, night-section). The line colors and the action red stay the same in both themes.",
+    "keyCharacteristics": [
+      "Navy platform-board shell fused with the balance band on Beranda.",
+      "Flat full-width white sections with a 1dp bottom rule, no card stacks or shadows.",
+      "Wallets and categories as KRL line colors; markers as hollow station rings, never letter avatars.",
+      "Barlow Semi Condensed Bold for numbers and signage, Barlow for reading text, tabular figures everywhere.",
+      "Action red reserved for \"CATAT\" and the active-tab marker."
+    ],
+    "rules": [
+      {
+        "name": "The One Red Job Rule",
+        "body": "Action red appears only on the primary action (\"CATAT\") and the active-tab marker. Amounts are never red for being expenses; red-family color elsewhere means a warning (warning-red), not an action.",
+        "section": "colors"
+      },
+      {
+        "name": "The Neutral Ink Rule",
+        "body": "Spending is written in ink (\"−Rp…\"), income in green (\"+Rp…\"). Transfers, debts and balance adjustments are written in muted ink because they are neither.",
+        "section": "colors"
+      },
+      {
+        "name": "The Line Is Identity Rule",
+        "body": "A wallet's or category's color comes from the line palette and is the same on every screen. Do not pick colors per screen.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Figures Rule",
+        "body": "Every text style carries `tnum`. A new style that drops it breaks column alignment of amounts.",
+        "section": "typography"
+      },
+      {
+        "name": "The Signage Heading Rule",
+        "body": "Section headings are uppercase Semi Condensed Bold in muted ink with 1sp tracking, and they name the section (\"Jalur dompet\", \"Akan datang (7 hari)\"). They are headings, not decorative kickers above other headings.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Board Rule",
+        "body": "A content section is a full-width white panel with a bottom rule, never a raised or rounded card floating on the background.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** put the shell on platform-board navy: top bar, balance band, full-screen form bar.",
+      "**Do** give every wallet and category its line color from the palette via the shared lookup, and mark rows with a hollow station ring.",
+      "**Do** build content as flat full-width white sections with a bottom rule and a 20dp gutter.",
+      "**Do** set numbers in Barlow Semi Condensed with tabular figures, and write spending in ink, income in green (\"+Rp…\"), neutral moves in muted ink.",
+      "**Do** name sections with uppercase Semi Condensed Bold signage headings in muted ink (1sp tracking).",
+      "**Do** leave 96dp at the bottom of any list under the FAB."
+    ],
+    "donts": [
+      "**Don't** use action red for anything but \"CATAT\" and the active-tab marker; don't color expenses red.",
+      "**Don't** use letter avatars or filled icon circles as row markers; use the station ring.",
+      "**Don't** stack raised or rounded Material cards on the background, or add shadows to sections.",
+      "**Don't** bring back the Material pill indicator in the navigation bar.",
+      "**Don't** drop `tnum` or swap in a system font for figures and signage."
+    ]
+  }
+}

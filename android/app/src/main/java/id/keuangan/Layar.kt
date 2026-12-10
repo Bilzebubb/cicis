@@ -1,5 +1,7 @@
 package id.keuangan
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -10,10 +12,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -33,37 +41,87 @@ private val ruangBawah = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, b
 
 // ---------- Komponen bersama ----------
 
+/** Bagian datar selebar layar (putih + garis tipis bawah), seperti bagian Jalur dompet; bukan kartu bertumpuk. */
 @Composable
-fun Avatar(kategori: String) {
-    Box(
-        Modifier.size(40.dp).clip(CircleShape).background(warnaKategori(kategori).copy(alpha = 0.18f)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(kategori.take(1).uppercase(), color = warnaKategori(kategori), fontWeight = FontWeight.Bold)
+fun Kartu(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+    val m = modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow)
+    Column(if (onClick != null) m.clickable(onClick = onClick) else m) {
+        content()
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    }
+}
+
+/** Garis jalur: lintasan tipis, garis berwarna sepanjang porsi, titik stasiun di ujung. */
+@Composable
+fun Garis(porsi: Float, warna: Color, modifier: Modifier = Modifier) {
+    val isi = MaterialTheme.colorScheme.surfaceContainerLow
+    val sisa = MaterialTheme.colorScheme.outlineVariant
+    Canvas(modifier.height(18.dp)) {
+        val y = size.height / 2
+        val rad = 6.dp.toPx()
+        drawLine(sisa, Offset(0f, y), Offset(size.width, y), 2.dp.toPx())
+        // porsi 0 tetap menggambar stasiun di awal, supaya tidak terbaca sebagai garis pemisah
+        if (porsi >= 0f) {
+            val ujung = rad + (size.width - 2 * rad) * porsi.coerceIn(0f, 1f)
+            if (porsi > 0f) drawLine(warna, Offset(0f, y), Offset(ujung, y), 6.dp.toPx(), cap = StrokeCap.Round)
+            drawCircle(isi, rad, Offset(ujung, y))
+            drawCircle(warna, rad - 1.5.dp.toPx(), Offset(ujung, y), style = Stroke(3.dp.toPx()))
+        }
+    }
+}
+
+/** Penanda baris: titik stasiun berwarna (kategori, dompet, atau orang), pengganti avatar huruf. */
+@Composable
+fun Avatar(nama: String, warna: Color = warnaKategori(nama)) {
+    Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(18.dp)) { drawCircle(warna, size.minDimension / 2 - 1.5.dp.toPx(), style = Stroke(3.dp.toPx())) }
+    }
+}
+
+/** Posisi nominal pada skala log tetap Rp5.000 (0) .. Rp10 juta (1); dipakai untuk besar titik stasiun. */
+fun jariTitik(jumlah: Long): Float = (((Math.log10(jumlah.coerceAtLeast(1).toDouble()) - Math.log10(5000.0)) / Math.log10(2000.0)).coerceIn(0.0, 1.0)).toFloat()
+
+/** Rel dompet: garis vertikal berwarna dompet + titik stasiun berukuran nominal; transfer = rel dua warna. */
+@Composable
+fun Rel(t: Tx, modifier: Modifier = Modifier) {
+    val atas = warnaDompet(t.dompet)
+    val bawah = t.ke?.let { warnaDompet(it) } ?: atas
+    val isi = MaterialTheme.colorScheme.surface
+    val tinta = MaterialTheme.colorScheme.onSurface
+    val r = jariTitik(t.jumlah)
+    Canvas(modifier.width(32.dp).fillMaxHeight()) {
+        val x = size.width / 2
+        val tebal = 6.dp.toPx()
+        drawLine(atas, Offset(x, 0f), Offset(x, size.height / 2), tebal)
+        drawLine(bawah, Offset(x, size.height / 2), Offset(x, size.height), tebal)
+        val rad = (5 + 9 * r).dp.toPx()
+        drawCircle(isi, rad, Offset(x, size.height / 2))
+        drawCircle(if (t.transfer) tinta else atas, rad - 1.5.dp.toPx(), Offset(x, size.height / 2), style = Stroke(3.dp.toPx()))
     }
 }
 
 @Composable
 fun ItemTransaksi(t: Tx, tampilTanggal: Boolean, onClick: () -> Unit) {
-    ListItem(
-        leadingContent = { Avatar(t.kategori) },
-        headlineContent = { Text(t.kategori, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        supportingContent = {
-            val dompet = if (t.transfer) "${t.dompet} → ${t.ke}" else listOfNotNull(t.pihak, t.dompet).joinToString(" · ")
+    Row(
+        Modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = 64.dp).clickable(onClick = onClick).padding(end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Rel(t)
+        Column(Modifier.weight(1f).padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 10.dp)) {
+            Text(if (t.transfer) "${t.dompet} → ${t.ke}" else t.kategori, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val dompet = if (t.transfer) "Transfer" else listOfNotNull(t.pihak, t.dompet).joinToString(" · ")
             val info = listOfNotNull(if (tampilTanggal) namaHari(t.tanggal) else null, dompet, t.catatan.ifEmpty { null })
-            if (info.isNotEmpty()) Text(info.joinToString(" · "), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        },
-        trailingContent = {
-            when {
-                t.transfer -> Text("Rp${rp(t.jumlah)}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
-                // utang & penyesuaian: tanda tetap ada (saldo dompet berubah), warna netral karena bukan pemasukan/pengeluaran
-                t.netral -> Text((if (t.masuk) "+" else "−") + "Rp${rp(t.jumlah)}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
-                else -> Text((if (t.masuk) "+" else "−") + "Rp${rp(t.jumlah)}", color = if (t.masuk) Hijau else Merah, fontWeight = FontWeight.SemiBold)
-            }
-        },
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        modifier = Modifier.clickable(onClick = onClick),
-    )
+            if (info.isNotEmpty()) Text(info.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        // pengeluaran bertinta netral, pemasukan hijau; utang/penyesuaian/transfer redup karena bukan pemasukan/pengeluaran
+        val (teks, warna) = when {
+            t.transfer -> "Rp${rp(t.jumlah)}" to MaterialTheme.colorScheme.onSurfaceVariant
+            t.netral -> (if (t.masuk) "+" else "−") + "Rp${rp(t.jumlah)}" to MaterialTheme.colorScheme.onSurfaceVariant
+            t.masuk -> "+Rp${rp(t.jumlah)}" to Hijau
+            else -> "−Rp${rp(t.jumlah)}" to MaterialTheme.colorScheme.onSurface
+        }
+        Text(teks, style = MaterialTheme.typography.titleMedium, color = warna)
+    }
 }
 
 @Composable
@@ -75,10 +133,20 @@ fun Kosong(ikon: androidx.compose.ui.graphics.vector.ImageVector, teks: String) 
     }
 }
 
+/** Judul di dalam kartu: gaya papan nama yang sama dengan Judul, tanpa jarak atas. */
+@Composable
+fun KepalaKartu(teks: String) = Text(
+    teks.uppercase(), style = MaterialTheme.typography.titleSmall, fontFamily = BarlowRapat, fontWeight = FontWeight.Bold,
+    letterSpacing = 1.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+)
+
 @Composable
 fun Judul(teks: String, aksi: (@Composable () -> Unit)? = null) {
-    Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(teks, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+    Row(Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            teks.uppercase(), style = MaterialTheme.typography.titleSmall, fontFamily = BarlowRapat, fontWeight = FontWeight.Bold,
+            letterSpacing = 1.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f),
+        )
         aksi?.invoke()
     }
 }
@@ -92,6 +160,7 @@ fun Angka(label: String, nilai: Long, warna: Color, modifier: Modifier = Modifie
 }
 
 /** Hijau < 80%, kuning 80–100%, merah lewat. */
+@Composable
 fun warnaPakai(rasio: Float) = when {
     rasio > 1f -> Merah
     rasio >= 0.8f -> Kuning
@@ -113,48 +182,54 @@ fun Beranda(txs: List<Tx>, bulan: YearMonth, anggaran: Map<String, Long>, dompet
     val peringatan = anggaran.mapNotNull { (k, batas) -> (pakai[k] ?: 0).let { if (it >= batas * 0.8) Triple(k, it, batas) else null } }
     val terbaru = txs.withIndex().filter { it.value.tanggal.startsWith(bulan.toString()) }.sortedByDescending { it.value.tanggal }.take(5)
 
-    LazyColumn(contentPadding = ruangBawah) {
+    val px = Modifier.padding(horizontal = 20.dp)
+    LazyColumn(contentPadding = PaddingValues(bottom = 96.dp)) {
         item {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh), modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(20.dp)) {
-                    Text("Saldo total", style = MaterialTheme.typography.labelLarge)
-                    Text("Rp${rp(saldo.values.sum())}", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
-                    val jadwalSisa = if (bulan == YearMonth.now()) jadwalSisaBulan(berulang, LocalDate.now()) else 0L
-                    if (jadwalSisa != 0L) Text(
-                        "Perkiraan akhir bulan Rp${rp(saldo.values.sum() + jadwalSisa)} (${if (jadwalSisa > 0) "+" else "−"}Rp${rp(Math.abs(jadwalSisa))} dari jadwal berulang)",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (saldo.values.sum() + jadwalSisa < 0) Merah else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    RincianDompet(saldo, dompetAktif) { sesuaikan = it }
-                    HorizontalDivider(Modifier.padding(vertical = 12.dp))
-                    Text("Bulan ini", style = MaterialTheme.typography.labelLarge)
-                    Spacer(Modifier.height(4.dp))
-                    Row {
-                        Angka("Pemasukan", masuk, Hijau, Modifier.weight(1f))
-                        Angka("Pengeluaran", keluar, Merah, Modifier.weight(1f))
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    val selisih = masuk - keluar
-                    Text(
-                        if (masuk == 0L && keluar == 0L) "Belum ada transaksi bulan ini"
-                        else if (selisih >= 0) "Hemat Rp${rp(selisih)} bulan ini" + (if (masuk > 0) " (${selisih * 100 / masuk}% dari pemasukan)" else "")
-                        else "Defisit Rp${rp(-selisih)} bulan ini",
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
+            // band saldo menyatu dengan top bar putih
+            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow).padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 24.dp)) {
+                Text("SALDO TOTAL", style = MaterialTheme.typography.labelMedium, letterSpacing = 1.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Rp${rp(saldo.values.sum())}", style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+                val jadwalSisa = if (bulan == YearMonth.now()) jadwalSisaBulan(berulang, LocalDate.now()) else 0L
+                if (jadwalSisa != 0L) Text(
+                    "Perkiraan akhir bulan Rp${rp(saldo.values.sum() + jadwalSisa)} (${if (jadwalSisa > 0) "+" else "−"}Rp${rp(Math.abs(jadwalSisa))} dari jadwal berulang)",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (saldo.values.sum() + jadwalSisa < 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(16.dp))
+                Row {
+                    AngkaPeron("Masuk bulan ini", "+Rp${rp(masuk)}", Modifier.weight(1f))
+                    AngkaPeron("Keluar bulan ini", "−Rp${rp(keluar)}", Modifier.weight(1f))
                 }
+                val selisih = masuk - keluar
+                Text(
+                    if (masuk == 0L && keluar == 0L) "Belum ada transaksi bulan ini"
+                    else if (selisih >= 0) "Hemat Rp${rp(selisih)}" + (if (masuk > 0) " (${selisih * 100 / masuk}% dari pemasukan)" else "")
+                    else "Defisit Rp${rp(-selisih)} bulan ini",
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp),
+                )
             }
         }
-        item { KartuUtang(txs, onBukaUtang) }
-        if (target.isNotEmpty()) {
-            item { Judul("Target tabungan") { TextButton(onLihatTarget) { Text("Kelola") } } }
-            items(target.take(3)) { t -> KartuTarget(t, txs, saldoAwal, ringkas = true, onClick = onLihatTarget) }
+        item {
+            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow).padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 8.dp)) {
+                Judul("Jalur dompet")
+                JalurDompet(saldo, dompetAktif) { sesuaikan = it }
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        }
+        item { Box(px) { Judul("Transaksi terbaru") { if (terbaru.isNotEmpty()) TextButton(lihatSemua) { Text("Lihat semua") } } } }
+        if (terbaru.isEmpty()) item { Kosong(Icons.AutoMirrored.Filled.ReceiptLong, "Belum ada transaksi di ${namaBulan(bulan)}") }
+        items(terbaru) { (i, t) -> Box(px) { ItemTransaksi(t, true) { onBuka(i) } } }
+        val segera = akanDatang(berulang, LocalDate.now())
+        if (segera.isNotEmpty()) {
+            item { Box(px) { Judul("Akan datang (7 hari)") } }
+            items(segera.take(5)) { b -> Box(px) { ItemBerulang(b) { onBukaJadwal(b) } } }
         }
         if (peringatan.isNotEmpty()) {
-            item { Judul("Peringatan anggaran") }
+            item { Box(px) { Judul("Peringatan anggaran") } }
             items(peringatan) { (k, dipakai, batas) ->
                 val rasio = dipakai.toFloat() / batas
-                Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                    Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Kartu {
+                    Row(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Filled.Warning, null, tint = warnaPakai(rasio))
                         Spacer(Modifier.width(12.dp))
                         Text(
@@ -165,14 +240,11 @@ fun Beranda(txs: List<Tx>, bulan: YearMonth, anggaran: Map<String, Long>, dompet
                 }
             }
         }
-        val segera = akanDatang(berulang, LocalDate.now())
-        if (segera.isNotEmpty()) {
-            item { Judul("Akan datang (7 hari)") }
-            items(segera.take(5)) { b -> ItemBerulang(b) { onBukaJadwal(b) } }
+        item { KartuUtang(txs, onBukaUtang) }
+        if (target.isNotEmpty()) {
+            item { Box(px) { Judul("Target tabungan") { TextButton(onLihatTarget) { Text("Kelola") } } } }
+            items(target.take(3)) { t -> KartuTarget(t, txs, saldoAwal, ringkas = true, onClick = onLihatTarget) }
         }
-        item { Judul("Transaksi terbaru") { if (terbaru.isNotEmpty()) TextButton(lihatSemua) { Text("Lihat semua") } } }
-        if (terbaru.isEmpty()) item { Kosong(Icons.Filled.ReceiptLong, "Belum ada transaksi di ${namaBulan(bulan)}") }
-        items(terbaru) { (i, t) -> ItemTransaksi(t, true) { onBuka(i) } }
     }
 
     sesuaikan?.let { d ->
@@ -185,21 +257,33 @@ fun Beranda(txs: List<Tx>, bulan: YearMonth, anggaran: Map<String, Long>, dompet
 }
 
 @Composable
-fun RincianDompet(saldo: Map<String, Long>, aktif: Set<String>, onKetuk: (String) -> Unit) {
-    dompetTampil(aktif, saldo).groupBy { jenisDompet(it) }.toSortedMap().forEach { (jenis, list) ->
-        if (jenis == JenisDompet.Tunai) Spacer(Modifier.height(12.dp)) else Text(
-            jenis.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(top = 12.dp, bottom = 2.dp),
-        )
-        list.forEach { d ->
-            val n = saldo[d] ?: 0L
-            Row(Modifier.fillMaxWidth().clickable { onKetuk(d) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(8.dp).clip(CircleShape).background(warnaKategori(d)))
-                Spacer(Modifier.width(10.dp))
-                Text(d, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                Text("Rp${rp(n)}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = if (n < 0) Merah else Color.Unspecified)
-            }
+fun AngkaPeron(label: String, nilai: String, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(nilai, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+    }
+}
+
+/** Satu jalur per dompet: panjang garis = porsi saldo terhadap dompet terbesar, titik stasiun di ujung. */
+@Composable
+fun JalurDompet(saldo: Map<String, Long>, aktif: Set<String>, onKetuk: (String) -> Unit) {
+    var semua by rememberSaveable { mutableStateOf(false) }
+    val daftar = dompetTampil(aktif, saldo)
+    val kosong = daftar.count { (saldo[it] ?: 0L) == 0L }
+    val maks = daftar.maxOfOrNull { Math.abs(saldo[it] ?: 0L) }?.coerceAtLeast(1) ?: 1
+    // dompet bersaldo 0 disembunyikan supaya tidak penuh baris "Rp0"; tetap bisa dibuka untuk disesuaikan
+    daftar.filter { semua || (saldo[it] ?: 0L) != 0L }.forEach { d ->
+        val n = saldo[d] ?: 0L
+        val porsi = (Math.abs(n).toFloat() / maks).let { if (n == 0L) 0f else it.coerceAtLeast(0.06f) }
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { onKetuk(d) }, verticalAlignment = Alignment.CenterVertically) {
+            Text(d, Modifier.width(92.dp), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Garis(porsi, warnaDompet(d), Modifier.weight(1f).padding(horizontal = 8.dp))
+            Text("Rp${rp(n)}", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = if (n < 0) Merah else Color.Unspecified, maxLines = 1)
         }
+    }
+    if (kosong > 0) TextButton({ semua = !semua }, contentPadding = PaddingValues(0.dp)) {
+        Text(if (semua) "Sembunyikan dompet kosong" else "Tampilkan $kosong dompet kosong")
+        Icon(if (semua) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, null, Modifier.size(18.dp))
     }
 }
 
@@ -251,7 +335,7 @@ fun DaftarTransaksi(txs: List<Tx>, bulan: YearMonth, onBuka: (Int) -> Unit) {
         item {
             OutlinedTextField(
                 cari, { cari = it }, Modifier.fillMaxWidth(),
-                placeholder = { Text("Cari kategori, catatan, dompet, jumlah") },
+                placeholder = { Text("Cari transaksi", maxLines = 1) },
                 leadingIcon = { Icon(Icons.Filled.Search, null) },
                 trailingIcon = { if (cari.isNotEmpty()) IconButton({ cari = "" }) { Icon(Icons.Filled.Close, "Hapus pencarian") } },
                 singleLine = true,
@@ -259,7 +343,7 @@ fun DaftarTransaksi(txs: List<Tx>, bulan: YearMonth, onBuka: (Int) -> Unit) {
             Spacer(Modifier.height(8.dp))
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 listOf("Semua", "Masuk", "Keluar", "Transfer").forEachIndexed { i, s ->
-                    SegmentedButton(jenis == i, { jenis = i }, SegmentedButtonDefaults.itemShape(i, 4)) { Text(s, maxLines = 1) }
+                    SegmentedButton(jenis == i, { jenis = i }, SegmentedButtonDefaults.itemShape(i, 4), colors = warnaSegmen(), icon = {}) { Text(s, maxLines = 1) }
                 }
             }
             if (hasil.isNotEmpty()) {
@@ -295,33 +379,29 @@ fun DaftarTransaksi(txs: List<Tx>, bulan: YearMonth, onBuka: (Int) -> Unit) {
 fun Statistik(txs: List<Tx>, bulanIni: List<Tx>, bulan: YearMonth, kategori: List<Kategori>) {
     val per = perKategori(bulanIni)
     val keluar = per.sumOf { it.second }
-    // gabungkan kategori kecil supaya donat tetap terbaca
+    // gabungkan kategori kecil supaya daftar jalur tetap ringkas
     val tampil = if (per.size <= 6) per else per.take(5) + ("Lainnya" to per.drop(5).sumOf { it.second })
-    val warna = tampil.mapIndexed { i, _ -> warnaKe(i) }
     val hariBerjalan = if (bulan == YearMonth.now()) LocalDate.now().dayOfMonth else bulan.lengthOfMonth()
     val terbesar = pengeluaran(bulanIni).maxByOrNull { it.jumlah }
 
-    LazyColumn(contentPadding = ruangBawah) {
+    LazyColumn(contentPadding = PaddingValues(bottom = 96.dp)) {
         item {
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp)) {
-                    Text("Pengeluaran per kategori", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Kartu(Modifier.padding(top = 12.dp)) {
+                Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
+                    KepalaKartu("Pengeluaran per kategori")
                     if (per.isEmpty()) Kosong(Icons.Filled.PieChart, "Belum ada pengeluaran")
                     else {
-                        Box(Modifier.fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
-                            Donat(tampil.map { it.second }, warna, Modifier.size(180.dp))
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text("Total", style = MaterialTheme.typography.labelMedium)
-                                Text("Rp${rpSingkat(keluar)}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                        tampil.forEachIndexed { i, (k, v) ->
-                            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.size(12.dp).clip(CircleShape).background(warna[i]))
-                                Spacer(Modifier.width(10.dp))
-                                Text(k, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text("${v * 100 / keluar}%", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(48.dp))
-                                Text("Rp${rp(v)}", fontWeight = FontWeight.Medium)
+                        Text("Rp${rp(keluar)}", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
+                        val maks = tampil.maxOf { it.second }.coerceAtLeast(1)
+                        // satu jalur per kategori: panjang garis = porsi terhadap kategori terbesar
+                        tampil.forEach { (k, v) ->
+                            Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(k, Modifier.width(112.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Garis(v.toFloat() / maks, warnaKategori(k), Modifier.weight(1f).padding(horizontal = 8.dp))
+                                Column(horizontalAlignment = Alignment.End) {
+                                    Text("Rp${rp(v)}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                                    Text("${v * 100 / keluar}%", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
                             }
                         }
                     }
@@ -329,9 +409,9 @@ fun Statistik(txs: List<Tx>, bulanIni: List<Tx>, bulan: YearMonth, kategori: Lis
             }
         }
         item {
-            Card(Modifier.fillMaxWidth().padding(top = 12.dp)) {
-                Column(Modifier.padding(16.dp)) {
-                    Text("Ringkasan ${namaBulan(bulan)}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Kartu(Modifier.padding(top = 12.dp)) {
+                Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
+                    KepalaKartu("Ringkasan ${namaBulan(bulan)}")
                     Spacer(Modifier.height(12.dp))
                     Row {
                         Angka("Rata-rata keluar/hari", keluar / hariBerjalan, MaterialTheme.colorScheme.onSurface, Modifier.weight(1f))
@@ -348,12 +428,12 @@ fun Statistik(txs: List<Tx>, bulanIni: List<Tx>, bulan: YearMonth, kategori: Lis
         item { KartuBanding(bandingBulanLalu(txs, bulan, LocalDate.now()), bulan) }
         item { Kartu503020(perKelompok(bulanIni, kategori), total(bulanIni).first) }
         item {
-            Card(Modifier.fillMaxWidth().padding(top = 12.dp)) {
-                Column(Modifier.padding(16.dp)) {
-                    Text("Tren 6 bulan", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Kartu(Modifier.padding(top = 12.dp)) {
+                Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
+                    KepalaKartu("Tren 6 bulan")
                     Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(10.dp).clip(CircleShape).background(Hijau)); Text(" Pemasukan   ", style = MaterialTheme.typography.labelMedium)
-                        Box(Modifier.size(10.dp).clip(CircleShape).background(Merah)); Text(" Pengeluaran", style = MaterialTheme.typography.labelMedium)
+                        Box(Modifier.size(10.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onSurface)); Text(" Pengeluaran", style = MaterialTheme.typography.labelMedium)
                     }
                     GrafikBatang(tren(txs, bulan))
                 }
@@ -377,9 +457,9 @@ fun KartuBanding(banding: List<Triple<String, Long, Long>>, bulan: YearMonth) {
             fontWeight = FontWeight.Medium,
         )
     }
-    Card(Modifier.fillMaxWidth().padding(top = 12.dp)) {
-        Column(Modifier.padding(16.dp)) {
-            Text("Dibanding ${namaBulan(bulan.minusMonths(1))}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+    Kartu(Modifier.padding(top = 12.dp)) {
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
+            KepalaKartu("Dibanding ${namaBulan(bulan.minusMonths(1))}")
             if (berjalan) Text("Periode yang sama: tanggal 1–${LocalDate.now().dayOfMonth}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -405,9 +485,9 @@ fun KartuBanding(banding: List<Triple<String, Long, Long>>, bulan: YearMonth) {
 /** Perbandingan pengeluaran bulan ini dengan aturan 50/30/20 (persen dari pemasukan). */
 @Composable
 fun Kartu503020(per: Map<Kelompok, Long>, pemasukan: Long) {
-    Card(Modifier.fillMaxWidth().padding(top = 12.dp)) {
-        Column(Modifier.padding(16.dp)) {
-            Text("Aturan 50/30/20", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+    Kartu(Modifier.padding(top = 12.dp)) {
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
+            KepalaKartu("Aturan 50/30/20")
             if (pemasukan == 0L) {
                 Text("Catat pemasukan bulan ini untuk melihat perbandingannya.", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
                 return@Column
@@ -425,10 +505,7 @@ fun Kartu503020(per: Map<Kelompok, Long>, pemasukan: Long) {
                     Text(k.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                     Text("$persen% / ${if (k == Kelompok.Tabungan) "min" else "maks"} ${k.target}%", style = MaterialTheme.typography.bodyMedium, color = if (baik) Hijau else Merah)
                 }
-                LinearProgressIndicator(
-                    { (persen / 100f).coerceIn(0f, 1f) }, Modifier.fillMaxWidth().height(6.dp).padding(top = 4.dp),
-                    color = if (baik) Hijau else Merah, drawStopIndicator = {},
-                )
+                Garis(persen / 100f, if (baik) Hijau else Merah, Modifier.fillMaxWidth().padding(top = 4.dp))
                 Text("Rp${rp(n)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -446,29 +523,28 @@ fun LayarAnggaran(bulanIni: List<Tx>, anggaran: Map<String, Long>, saran: List<S
     val totalBatas = anggaran.values.sum()
     val totalPakai = anggaran.keys.sumOf { pakai[it] ?: 0 }
 
-    LazyColumn(contentPadding = ruangBawah) {
+    val px = Modifier.padding(horizontal = 20.dp)
+    LazyColumn(contentPadding = PaddingValues(bottom = 96.dp)) {
         if (anggaran.isNotEmpty()) item {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer), modifier = Modifier.fillMaxWidth()) {
+            Kartu(Modifier.padding(top = 12.dp)) {
                 Column(Modifier.padding(20.dp)) {
-                    Text("Sisa anggaran bulan ini", style = MaterialTheme.typography.labelLarge)
+                    Text("SISA ANGGARAN BULAN INI", style = MaterialTheme.typography.labelMedium, letterSpacing = 1.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text("Rp${rp(totalBatas - totalPakai)}", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(12.dp))
                     val r = totalPakai.toFloat() / totalBatas
-                    LinearProgressIndicator({ r.coerceAtMost(1f) }, Modifier.fillMaxWidth().height(8.dp), color = warnaPakai(r), drawStopIndicator = {})
+                    Garis(r, warnaPakai(r), Modifier.fillMaxWidth())
                     Text("Terpakai Rp${rp(totalPakai)} dari Rp${rp(totalBatas)}", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
                 }
             }
         }
-        item { Judul("Anggaran per kategori") { TextButton({ dialog = "" }) { Icon(Icons.Filled.Add, null); Text(" Tambah") } } }
+        item { Box(px) { Judul("Anggaran per kategori") { TextButton({ dialog = "" }) { Icon(Icons.Filled.Add, null); Text(" Tambah") } } } }
         if (anggaran.isEmpty()) item { Kosong(Icons.Filled.Savings, "Belum ada anggaran. Tambahkan batas bulanan per kategori.") }
         items(anggaran.entries.sortedBy { it.key }) { (k, batas) ->
             val dipakai = pakai[k] ?: 0
             val r = dipakai.toFloat() / batas
-            Card(Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable { dialog = k }) {
-                Column(Modifier.padding(16.dp)) {
+            Kartu(onClick = { dialog = k }) {
+                Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Avatar(k)
-                        Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(k, fontWeight = FontWeight.SemiBold)
                             Text("Rp${rp(dipakai)} dari Rp${rp(batas)}", style = MaterialTheme.typography.bodySmall)
@@ -478,18 +554,20 @@ fun LayarAnggaran(bulanIni: List<Tx>, anggaran: Map<String, Long>, saran: List<S
                             color = warnaPakai(r), style = MaterialTheme.typography.labelLarge,
                         )
                     }
-                    Spacer(Modifier.height(10.dp))
-                    LinearProgressIndicator({ r.coerceAtMost(1f) }, Modifier.fillMaxWidth().height(6.dp), color = warnaPakai(r), drawStopIndicator = {})
+                    Spacer(Modifier.height(6.dp))
+                    Garis(r, warnaPakai(r), Modifier.fillMaxWidth())
                 }
             }
         }
         item {
+          Column(px) {
             Judul("Target tabungan") { TextButton({ targetBaru = true }) { Icon(Icons.Filled.Add, null); Text(" Tambah") } }
             if (s.target.isEmpty()) Text(
                 "Tetapkan tujuan seperti Dana Darurat (3–6× pengeluaran bulanan), DP rumah, atau liburan. " +
                     "Aplikasi menghitung setoran per bulan yang dibutuhkan.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+          }
         }
         items(s.target) { t -> KartuTarget(t, txs, s.saldoAwal) { dialogTarget = t } }
     }
