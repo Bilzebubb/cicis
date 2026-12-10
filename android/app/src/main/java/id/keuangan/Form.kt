@@ -108,7 +108,8 @@ fun FormTransaksi(
             Column(Modifier.padding(pad).imePadding().verticalScroll(rememberScrollState()).padding(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 SingleChoiceSegmentedButtonRow(px.fillMaxWidth()) {
                     listOf("Keluar", "Masuk", "Transfer").forEachIndexed { i, s ->
-                        SegmentedButton(jenis == i, { jenis = i }, SegmentedButtonDefaults.itemShape(i, 3), enabled = i != 2 || bisaTransfer, colors = warnaSegmen(), icon = {}) { Text(s) }
+                        // kategori pengeluaran tidak berlaku untuk pemasukan (dan sebaliknya); label sistem transaksi netral tetap
+                        SegmentedButton(jenis == i, { if (i != jenis && awal?.netral != true) kategori = ""; jenis = i }, SegmentedButtonDefaults.itemShape(i, 3), enabled = i != 2 || bisaTransfer, colors = warnaSegmen(), icon = {}) { Text(s) }
                     }
                 }
                 if (!bisaTransfer) Text("Aktifkan minimal 2 dompet di Pengaturan untuk transfer.", style = MaterialTheme.typography.bodySmall, modifier = px)
