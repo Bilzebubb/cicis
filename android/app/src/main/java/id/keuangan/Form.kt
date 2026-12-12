@@ -77,7 +77,7 @@ fun FormTransaksi(
             if (!transfer) listOf(Tx(tanggal, masuk, n!!, kategoriAda(saran(masuk), kategori) ?: bersih(kategori), bersih(catatan), dompet))
             else listOfNotNull(
                 buatTransfer(tanggal, n!!, dompet, ke, bersih(catatan)),
-                nBiaya?.takeIf { it > 0 }?.let { Tx(tanggal, false, it, KATEGORI_BIAYA, "Transfer ke $ke", dompet) },
+                nBiaya?.takeIf { it > 0 }?.let { Tx(tanggal, false, it, kategoriBiaya(saran(false)), t("Transfer ke $ke", "Transfer to ${namaDompet(ke)}"), dompet) },
             ),
             ulang, nKali ?: 0,
         )
@@ -93,11 +93,11 @@ fun FormTransaksi(
             topBar = {
                 TopAppBar(
                     colors = warnaBarPeron(),
-                    navigationIcon = { IconButton(onTutup) { Icon(Icons.Filled.Close, "Tutup") } },
-                    title = { Text(if (jadwal != null) "Edit jadwal" else if (awal == null) "Transaksi baru" else "Edit transaksi") },
+                    navigationIcon = { IconButton(onTutup) { Icon(Icons.Filled.Close, t("Tutup", "Close")) } },
+                    title = { Text(if (jadwal != null) t("Edit jadwal", "Edit schedule") else if (awal == null) t("Transaksi baru", "New transaction") else t("Edit transaksi", "Edit transaction")) },
                     actions = {
                         TextButton({ simpan() }, enabled = valid, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.primary)) {
-                            Text("SIMPAN", fontFamily = BarlowRapat, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                            Text(t("SIMPAN", "SAVE"), fontFamily = BarlowRapat, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                         }
                     },
                 )
@@ -107,69 +107,76 @@ fun FormTransaksi(
             val tepi = PaddingValues(horizontal = 20.dp) // baris chip menggeser sampai tepi, tidak terpotong padding
             Column(Modifier.padding(pad).imePadding().verticalScroll(rememberScrollState()).padding(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 SingleChoiceSegmentedButtonRow(px.fillMaxWidth()) {
-                    listOf("Keluar", "Masuk", "Transfer").forEachIndexed { i, s ->
+                    listOf(t("Keluar", "Expense"), t("Masuk", "Income"), "Transfer").forEachIndexed { i, s ->
                         // kategori pengeluaran tidak berlaku untuk pemasukan (dan sebaliknya); label sistem transaksi netral tetap
                         SegmentedButton(jenis == i, { if (i != jenis && awal?.netral != true) kategori = ""; jenis = i }, SegmentedButtonDefaults.itemShape(i, 3), enabled = i != 2 || bisaTransfer, colors = warnaSegmen(), icon = {}) { Text(s) }
                     }
                 }
-                if (!bisaTransfer) Text("Aktifkan minimal 2 dompet di Pengaturan untuk transfer.", style = MaterialTheme.typography.bodySmall, modifier = px)
+                if (!bisaTransfer) Text(t("Aktifkan minimal 2 dompet di Pengaturan untuk transfer.", "Turn on at least 2 wallets in Settings to transfer."), style = MaterialTheme.typography.bodySmall, modifier = px)
                 OutlinedTextField(
                     jumlah, { jumlah = it.filter { c -> c.isDigit() || c == '.' } },
-                    label = { Text("Jumlah") }, prefix = { Text("Rp ") }, singleLine = true,
+                    label = { Text(t("Jumlah", "Amount")) }, prefix = { Text("Rp ") }, singleLine = true,
                     isError = jumlah.isNotEmpty() && n == null,
-                    supportingText = if (jumlah.isNotEmpty()) ({ Text(n?.let { "Rp${rp(it)}" } ?: "Jumlah tidak valid") }) else null,
+                    supportingText = if (jumlah.isNotEmpty()) ({ Text(n?.let { "Rp${rp(it)}" } ?: t("Jumlah tidak valid", "Invalid amount")) }) else null,
                     textStyle = MaterialTheme.typography.headlineSmall,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = px.fillMaxWidth(),
                 )
                 // utang & penyesuaian saldo: kategorinya label sistem, bukan kategori pilihan; tetap terbawa saat disimpan
                 if (!transfer && awal?.netral != true) PilihKategori(kategori, { kategori = it }, saran(masuk), masuk, px, tepi) { tambahKategori(it); kategori = it.nama }
-                Label(if (transfer) "Dari" else if (masuk) "Masuk ke" else "Bayar dari", px)
+                Label(if (transfer) t("Dari", "From") else if (masuk) t("Masuk ke", "Into") else t("Bayar dari", "Paid from"), px)
                 PilihDompet(dompetPilihan, dompet, tepi) { dompet = it; if (it == ke) ke = dompetPilihan.firstOrNull { d -> d != it } ?: "" }
                 if (transfer) {
-                    Label("Ke", px)
+                    Label(t("Ke", "To"), px)
                     PilihDompet(dompetPilihan.filter { it != dompet }, ke, tepi) { ke = it }
                     if (awal == null) OutlinedTextField(
                         biaya, { biaya = it.filter { c -> c.isDigit() || c == '.' } },
-                        label = { Text("Biaya admin (opsional)") }, prefix = { Text("Rp ") }, singleLine = true,
+                        label = { Text(t("Biaya admin (opsional)", "Admin fee (optional)")) }, prefix = { Text("Rp ") }, singleLine = true,
                         isError = nBiaya == null,
-                        supportingText = { Text("Dicatat sebagai pengeluaran dari $dompet") },
+                        supportingText = { Text(t("Dicatat sebagai pengeluaran dari $dompet", "Recorded as an expense from ${namaDompet(dompet)}")) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = px.fillMaxWidth(),
                     )
                 }
-                OutlinedTextField(catatan, { catatan = it }, label = { Text("Catatan (opsional)") }, singleLine = true, modifier = px.fillMaxWidth())
+                OutlinedTextField(catatan, { catatan = it }, label = { Text(t("Catatan (opsional)", "Note (optional)")) }, singleLine = true, modifier = px.fillMaxWidth())
                 Box(px) { PilihTanggal(tanggal) { tanggal = it } }
                 if (awal == null || jadwal != null) {
-                    Label("Ulangi", px)
+                    Label(t("Ulangi", "Repeat"), px)
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), contentPadding = tepi) {
-                        if (jadwal == null) item { FilterChip(ulang == null, { ulang = null }, { Text("Tidak") }) }
-                        items(Frekuensi.entries) { fr -> FilterChip(ulang == fr, { ulang = fr }, { Text(fr.name) }) }
+                        if (jadwal == null) item { FilterChip(ulang == null, { ulang = null }, { Text(t("Tidak", "Never")) }) }
+                        items(Frekuensi.entries) { fr -> FilterChip(ulang == fr, { ulang = fr }, { Text(if (Bahasa.inggris) fr.label else fr.name) }) }
                     }
                     if (ulang != null) OutlinedTextField(
                         kali, { kali = it.filter { c -> c.isDigit() }.take(4) },
-                        label = { Text("Berapa kali (opsional)") }, singleLine = true,
+                        label = { Text(t("Berapa kali (opsional)", "How many times (optional)")) }, singleLine = true,
                         isError = kali.isNotBlank() && nKali == null,
                         supportingText = {
-                            Text(if (nKali != null && n != null) "Cicilan: $nKali× Rp${rp(n)} = Rp${rp(nKali * n)}, lalu berhenti" else "Kosongkan untuk terus berulang")
+                            Text(
+                                if (nKali != null && n != null) "$nKali× Rp${rp(n)} = Rp${rp(nKali * n)}".let { s -> t("Cicilan: $s, lalu berhenti", "Installments: $s, then stops") }
+                                else t("Kosongkan untuk terus berulang", "Leave empty to repeat forever"),
+                            )
                         },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = px.fillMaxWidth(),
                     )
                     if (jadwal != null) Text(
-                        "Tanggal di atas = kejadian berikutnya. Perubahan berlaku mulai kejadian itu; transaksi yang sudah tercatat tidak berubah.",
+                        t(
+                            "Tanggal di atas = kejadian berikutnya. Perubahan berlaku mulai kejadian itu; transaksi yang sudah tercatat tidak berubah.",
+                            "The date above is the next occurrence. Changes apply from then on; transactions already recorded stay as they are.",
+                        ),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = px,
                     )
                     else if (ulang != null) Text(
-                        "${ulang!!.label} mulai tanggal di atas, dicatat otomatis." + if (transfer && biaya.isNotBlank()) " Biaya admin hanya dicatat sekali." else "",
+                        t("${ulang!!.label} mulai tanggal di atas, dicatat otomatis.", "${ulang!!.label} from the date above, recorded automatically.") +
+                            if (transfer && biaya.isNotBlank()) t(" Biaya admin hanya dicatat sekali.", " The admin fee is recorded only once.") else "",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = px,
                     )
                 }
                 if (onHapus != null) {
                     // transaksi bisa diurungkan (snackbar), jadi langsung hapus; jadwal berulang tetap dikonfirmasi
                     TextButton({ if (yakinHapus || jadwal == null) onHapus() else yakinHapus = true }, px) {
-                        val kata = if (jadwal != null) "Hentikan" else "Hapus"
-                        Text(if (yakinHapus) "Yakin ${kata.lowercase()}?" else kata, color = Merah)
+                        val kata = if (jadwal != null) t("Hentikan", "Stop") else t("Hapus", "Delete")
+                        Text(if (yakinHapus) t("Yakin ${kata.lowercase()}?", "Really ${kata.lowercase()}?") else kata, color = Merah)
                     }
                 }
             }
@@ -189,7 +196,7 @@ fun PilihTanggal(tanggal: String, onUbah: (String) -> Unit) {
     OutlinedButton({ buka = true }, Modifier.fillMaxWidth()) {
         Icon(Icons.Filled.CalendarMonth, null)
         Spacer(Modifier.width(8.dp))
-        Text(namaHari(tanggal) + " " + tanggal.take(4))
+        Text(namaHari(tanggal) + t(" ", ", ") + tanggal.take(4))
     }
     if (buka) {
         // DatePicker bekerja dalam milidetik UTC
@@ -202,7 +209,7 @@ fun PilihTanggal(tanggal: String, onUbah: (String) -> Unit) {
                     buka = false
                 }) { Text("OK") }
             },
-            dismissButton = { TextButton({ buka = false }) { Text("Batal") } },
+            dismissButton = { TextButton({ buka = false }) { Text(t("Batal", "Cancel")) } },
         ) { DatePicker(st) }
     }
 }
@@ -211,7 +218,7 @@ fun PilihTanggal(tanggal: String, onUbah: (String) -> Unit) {
 private fun PilihDompet(pilihan: List<String>, dipilih: String, tepi: PaddingValues = PaddingValues(0.dp), onPilih: (String) -> Unit) {
     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), contentPadding = tepi) {
         items(pilihan) { d ->
-            FilterChip(d == dipilih, { onPilih(d) }, { Text(d) }, leadingIcon = { Box(Modifier.size(8.dp).clip(CircleShape).background(warnaDompet(d))) })
+            FilterChip(d == dipilih, { onPilih(d) }, { Text(namaDompet(d)) }, leadingIcon = { Box(Modifier.size(8.dp).clip(CircleShape).background(warnaDompet(d))) })
         }
     }
 }
@@ -236,9 +243,12 @@ fun PilihKategori(
     val cocok = cariKategori(saran, teks)
     val kelompok = if (masuk) listOf(Kelompok.Pemasukan) else listOf(Kelompok.Kebutuhan, Kelompok.Keinginan, Kelompok.Tabungan)
     OutlinedTextField(
-        teks, onTeks, label = { Text("Kategori") }, singleLine = true, modifier = modifier.fillMaxWidth(),
+        teks, onTeks, label = { Text(t("Kategori", "Category")) }, singleLine = true, modifier = modifier.fillMaxWidth(),
         supportingText = if (!baru) null else ({
-            Text(if (masuk) "\"$nama\" belum ada di daftar kategori." else "\"$nama\" belum ada. Buat kategori baru dan pilih kelompoknya:")
+            Text(
+                if (masuk) t("\"$nama\" belum ada di daftar kategori.", "\"$nama\" isn't in your categories yet.")
+                else t("\"$nama\" belum ada. Buat kategori baru dan pilih kelompoknya:", "\"$nama\" doesn't exist yet. Create it and pick its group:"),
+            )
         }),
     )
     if (cocok.isNotEmpty() || baru) {
@@ -247,7 +257,7 @@ fun PilihKategori(
             if (baru) items(kelompok) { k ->
                 AssistChip(
                     { onBuat(Kategori(nama, k)) },
-                    { Text(if (masuk) "Buat \"$nama\"" else "Buat sebagai ${k.label}") },
+                    { Text(if (masuk) t("Buat \"$nama\"", "Create \"$nama\"") else t("Buat sebagai ${k.label}", "Create as ${k.label}")) },
                     leadingIcon = { Icon(Icons.Filled.Add, null, Modifier.size(18.dp)) },
                 )
             }
@@ -272,24 +282,24 @@ fun DialogAnggaran(
 
     AlertDialog(
         onDismissRequest = onTutup,
-        title = { Text(if (jumlahAwal == null) "Anggaran baru" else "Edit anggaran") },
+        title = { Text(if (jumlahAwal == null) t("Anggaran baru", "New budget") else t("Edit anggaran", "Edit budget")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 PilihKategori(kategori, { kategori = it }, saran.filter { it !in sudahAda }, masuk = false, Modifier, PaddingValues(), semua = saran) { tambahKategori(it); kategori = it.nama }
                 OutlinedTextField(
                     jumlah, { jumlah = it.filter { c -> c.isDigit() || c == '.' } },
-                    label = { Text("Batas per bulan") }, prefix = { Text("Rp ") }, singleLine = true,
+                    label = { Text(t("Batas per bulan", "Monthly limit")) }, prefix = { Text("Rp ") }, singleLine = true,
                     isError = jumlah.isNotEmpty() && n == null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
         },
-        confirmButton = { TextButton({ onSimpan(kategoriAda(saran, kategori) ?: bersih(kategori), n!!) }, enabled = n != null && kategori.isNotBlank()) { Text("Simpan") } },
+        confirmButton = { TextButton({ onSimpan(kategoriAda(saran, kategori) ?: bersih(kategori), n!!) }, enabled = n != null && kategori.isNotBlank()) { Text(t("Simpan", "Save")) } },
         dismissButton = {
             Row {
-                if (onHapus != null) TextButton(onHapus) { Text("Hapus", color = Merah) }
-                TextButton(onTutup) { Text("Batal") }
+                if (onHapus != null) TextButton(onHapus) { Text(t("Hapus", "Delete"), color = Merah) }
+                TextButton(onTutup) { Text(t("Batal", "Cancel")) }
             }
         },
     )

@@ -21,22 +21,26 @@ import java.time.YearMonth
 
 /** Kartu satu target: progres + saran setoran / perkiraan tercapai. */
 @Composable
-fun KartuTarget(t: Target, txs: List<Tx>, saldoAwal: Map<String, Long>, ringkas: Boolean = false, onClick: () -> Unit) {
+fun KartuTarget(tg: Target, txs: List<Tx>, saldoAwal: Map<String, Long>, ringkas: Boolean = false, onClick: () -> Unit) {
     val hari = LocalDate.now()
-    val ada = terkumpul(t, txs, saldoAwal)
-    val sisa = (t.jumlah - ada).coerceAtLeast(0)
-    val rasio = ada.toFloat() / t.jumlah
-    val perBulan = setoranPerBulan(t, txs, saldoAwal, hari)
-    val tenggat = t.tenggat?.let(LocalDate::parse)
+    val ada = terkumpul(tg, txs, saldoAwal)
+    val sisa = (tg.jumlah - ada).coerceAtLeast(0)
+    val rasio = ada.toFloat() / tg.jumlah
+    val perBulan = setoranPerBulan(tg, txs, saldoAwal, hari)
+    val tenggat = tg.tenggat?.let(LocalDate::parse)
 
     val (info, baik) = when {
-        sisa == 0L -> "Tercapai" to true
-        tenggat != null && tenggat.isBefore(hari) -> "Tenggat ${namaBulan(YearMonth.from(tenggat))} terlewat, kurang Rp${rp(sisa)}" to false
+        sisa == 0L -> t("Tercapai", "Reached") to true
+        tenggat != null && tenggat.isBefore(hari) -> namaBulan(YearMonth.from(tenggat)).let { b ->
+            t("Tenggat $b terlewat, kurang Rp${rp(sisa)}", "Missed the $b deadline, Rp${rp(sisa)} short")
+        } to false
         tenggat != null -> perluPerBulan(sisa, tenggat, hari).let { perlu ->
-            "Perlu Rp${rp(perlu)}/bulan sampai ${namaBulan(YearMonth.from(tenggat))} · rata-rata kamu Rp${rp(perBulan)}" to (perBulan >= perlu)
+            val b = namaBulan(YearMonth.from(tenggat))
+            t("Perlu Rp${rp(perlu)}/bulan sampai $b · rata-rata kamu Rp${rp(perBulan)}", "Needs Rp${rp(perlu)}/month until $b · your average Rp${rp(perBulan)}") to (perBulan >= perlu)
         }
-        else -> perkiraanTercapai(sisa, perBulan, hari)?.let { "Setoran rata-rata Rp${rp(perBulan)}/bulan → tercapai ±${namaBulan(it)}" to true }
-            ?: ("Belum ada setoran 3 bulan terakhir" to false)
+        else -> perkiraanTercapai(sisa, perBulan, hari)?.let {
+            t("Setoran rata-rata Rp${rp(perBulan)}/bulan → tercapai ±${namaBulan(it)}", "Average Rp${rp(perBulan)}/month → reached around ${namaBulan(it)}") to true
+        } ?: (t("Belum ada setoran 3 bulan terakhir", "Nothing saved in the last 3 months") to false)
     }
 
     Kartu(onClick = onClick) {
@@ -45,8 +49,8 @@ fun KartuTarget(t: Target, txs: List<Tx>, saldoAwal: Map<String, Long>, ringkas:
                 Icon(Icons.Filled.Flag, null, tint = if (sisa == 0L) Hijau else MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(t.nama, fontWeight = FontWeight.SemiBold)
-                    Text("Rp${rp(ada)} dari Rp${rp(t.jumlah)}", style = MaterialTheme.typography.bodySmall)
+                    Text(tg.nama, fontWeight = FontWeight.SemiBold)
+                    Text(t("Rp${rp(ada)} dari Rp${rp(tg.jumlah)}", "Rp${rp(ada)} of Rp${rp(tg.jumlah)}"), style = MaterialTheme.typography.bodySmall)
                 }
                 Text("${(rasio * 100).toInt().coerceAtMost(100)}%", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             }
@@ -55,7 +59,7 @@ fun KartuTarget(t: Target, txs: List<Tx>, saldoAwal: Map<String, Long>, ringkas:
             if (!ringkas) {
                 Text(info, style = MaterialTheme.typography.bodySmall, color = if (baik) MaterialTheme.colorScheme.onSurfaceVariant else Merah, modifier = Modifier.padding(top = 8.dp))
                 Text(
-                    "Sumber: ${if (t.jenis == SumberTarget.Dompet) "saldo ${t.sumber}" else "kategori ${t.sumber}"}",
+                    if (tg.jenis == SumberTarget.Dompet) t("Sumber: saldo ${tg.sumber}", "Source: ${namaDompet(tg.sumber)} balance") else t("Sumber: kategori ${tg.sumber}", "Source: category ${tg.sumber}"),
                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -86,23 +90,23 @@ fun DialogTarget(
 
     AlertDialog(
         onDismissRequest = onTutup,
-        title = { Text(if (awal == null) "Target baru" else "Edit target") },
+        title = { Text(if (awal == null) t("Target baru", "New goal") else t("Edit target", "Edit goal")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
-                    nama, { nama = it }, label = { Text("Nama target") }, placeholder = { Text("mis. Dana Darurat, DP Rumah") }, singleLine = true,
-                    isError = dobel, supportingText = { if (dobel) Text("Nama sudah dipakai") }, modifier = Modifier.fillMaxWidth(),
+                    nama, { nama = it }, label = { Text(t("Nama target", "Goal name")) }, placeholder = { Text(t("mis. Dana Darurat, DP Rumah", "e.g. Emergency fund, House down payment")) }, singleLine = true,
+                    isError = dobel, supportingText = { if (dobel) Text(t("Nama sudah dipakai", "Name already in use")) }, modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
                     jumlah, { jumlah = it.filter { c -> c.isDigit() || c == '.' } },
-                    label = { Text("Jumlah target") }, prefix = { Text("Rp ") }, singleLine = true,
+                    label = { Text(t("Jumlah target", "Target amount")) }, prefix = { Text("Rp ") }, singleLine = true,
                     isError = jumlah.isNotEmpty() && n == null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Text("Progres dihitung dari", style = MaterialTheme.typography.labelLarge)
+                Text(t("Progres dihitung dari", "Track progress from"), style = MaterialTheme.typography.labelLarge)
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    listOf(SumberTarget.Kategori to "Kategori", SumberTarget.Dompet to "Saldo dompet").forEachIndexed { i, (j, label) ->
+                    listOf(SumberTarget.Kategori to t("Kategori", "Category"), SumberTarget.Dompet to t("Saldo dompet", "Wallet balance")).forEachIndexed { i, (j, label) ->
                         SegmentedButton(jenis == j, {
                             jenis = j
                             sumber = (if (j == SumberTarget.Dompet) dompet else kategoriTabungan).firstOrNull() ?: ""
@@ -110,15 +114,15 @@ fun DialogTarget(
                     }
                 }
                 Text(
-                    if (jenis == SumberTarget.Dompet) "Cocok kalau tabungan ini punya rekening sendiri; progres = saldonya."
-                    else "Catat setoran sebagai pengeluaran dengan kategori ini; progres = totalnya.",
+                    if (jenis == SumberTarget.Dompet) t("Cocok kalau tabungan ini punya rekening sendiri; progres = saldonya.", "Good when this saving has its own account; progress = its balance.")
+                    else t("Catat setoran sebagai pengeluaran dengan kategori ini; progres = totalnya.", "Record deposits as expenses in this category; progress = their total."),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(pilihan) { p -> FilterChip(p == sumber, { sumber = p }, { Text(p) }) }
+                    items(pilihan) { p -> FilterChip(p == sumber, { sumber = p }, { Text(if (jenis == SumberTarget.Dompet) namaDompet(p) else p) }) }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Tenggat", Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+                    Text(t("Tenggat", "Deadline"), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
                     Switch(tenggat != null, { tenggat = if (it) LocalDate.now().plusYears(1).toString() else null })
                 }
                 tenggat?.let { tg -> PilihTanggal(tg) { tenggat = it } }
@@ -128,14 +132,14 @@ fun DialogTarget(
             TextButton(
                 { onSimpan(Target(namaBersih, n!!, sumber, jenis, tenggat)) },
                 enabled = n != null && namaBersih.isNotEmpty() && !dobel && sumber in pilihan,
-            ) { Text("Simpan") }
+            ) { Text(t("Simpan", "Save")) }
         },
         dismissButton = {
             Row {
                 if (onHapus != null) TextButton({ if (yakinHapus) onHapus() else yakinHapus = true }) {
-                    Text(if (yakinHapus) "Yakin hapus?" else "Hapus", color = Merah)
+                    Text(if (yakinHapus) t("Yakin hapus?", "Really delete?") else t("Hapus", "Delete"), color = Merah)
                 }
-                TextButton(onTutup) { Text("Batal") }
+                TextButton(onTutup) { Text(t("Batal", "Cancel")) }
             }
         },
     )

@@ -39,7 +39,7 @@ fun LayarKunci(panjang: Int, pakaiBiometrik: Boolean, cek: (String) -> String?, 
         ) {
             Icon(Icons.Filled.Lock, null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.height(16.dp))
-            Text("Masukkan PIN", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text(t("Masukkan PIN", "Enter PIN"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(24.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 repeat(panjang) { i ->
@@ -60,10 +60,10 @@ fun LayarKunci(panjang: Int, pakaiBiometrik: Boolean, cek: (String) -> String?, 
                         Box(Modifier.size(80.dp), contentAlignment = Alignment.Center) {
                             when (k) {
                                 "bio" -> if (pakaiBiometrik) IconButton(mintaBiometrik, Modifier.size(72.dp)) {
-                                    Icon(Icons.Filled.Fingerprint, "Sidik jari", Modifier.size(32.dp))
+                                    Icon(Icons.Filled.Fingerprint, t("Sidik jari", "Fingerprint"), Modifier.size(32.dp))
                                 }
                                 "hapus" -> IconButton({ pin = pin.dropLast(1) }, Modifier.size(72.dp)) {
-                                    Icon(Icons.AutoMirrored.Filled.Backspace, "Hapus")
+                                    Icon(Icons.AutoMirrored.Filled.Backspace, t("Hapus", "Delete"))
                                 }
                                 else -> FilledTonalButton({ ketik(k) }, Modifier.size(72.dp), shape = CircleShape, contentPadding = PaddingValues(0.dp)) {
                                     Text(k, fontSize = 26.sp)

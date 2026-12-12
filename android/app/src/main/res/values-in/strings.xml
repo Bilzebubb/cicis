@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Cicis</string>
+    <string name="catat_keluar">Catat pengeluaran</string>
+    <string name="catat_keluar_pendek">Pengeluaran</string>
+    <string name="catat_masuk">Catat pemasukan</string>
+    <string name="catat_masuk_pendek">Pemasukan</string>
+    <string name="transfer">Transfer antar dompet</string>
+    <string name="transfer_pendek">Transfer</string>
+    <string name="widget_label">Catat cepat</string>
+    <string name="widget_keluar">− Keluar</string>
+    <string name="widget_masuk">+ Masuk</string>
+    <string name="widget_transfer">⇄ Transfer</string>
+</resources>

@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Bawaan = Inggris; HP berbahasa Indonesia memakai values-in. Hanya untuk shortcut & widget (dibaca launcher); teks aplikasi ada di kode lewat t(). -->
 <resources>
     <string name="app_name">Cicis</string>
-    <string name="catat_keluar">Catat pengeluaran</string>
-    <string name="catat_keluar_pendek">Pengeluaran</string>
-    <string name="catat_masuk">Catat pemasukan</string>
-    <string name="catat_masuk_pendek">Pemasukan</string>
-    <string name="transfer">Transfer antar dompet</string>
+    <string name="catat_keluar">Record an expense</string>
+    <string name="catat_keluar_pendek">Expense</string>
+    <string name="catat_masuk">Record income</string>
+    <string name="catat_masuk_pendek">Income</string>
+    <string name="transfer">Transfer between wallets</string>
     <string name="transfer_pendek">Transfer</string>
-    <string name="widget_label">Catat cepat</string>
+    <string name="widget_label">Quick add</string>
+    <string name="widget_keluar">− Expense</string>
+    <string name="widget_masuk">+ Income</string>
+    <string name="widget_transfer">⇄ Transfer</string>
 </resources>

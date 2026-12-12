@@ -4,9 +4,9 @@
     android:background="@drawable/widget_latar" android:gravity="center_vertical"
     android:orientation="horizontal" android:padding="8dp">
     <Button android:id="@+id/tombol_keluar" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-        android:layout_margin="4dp" android:background="@drawable/widget_tombol" android:text="− Keluar" android:textColor="#FF8A8D" android:textAllCaps="false" />
+        android:layout_margin="4dp" android:background="@drawable/widget_tombol" android:text="@string/widget_keluar" android:textColor="#FF8A8D" android:textAllCaps="false" />
     <Button android:id="@+id/tombol_masuk" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-        android:layout_margin="4dp" android:background="@drawable/widget_tombol" android:text="+ Masuk" android:textColor="#7FDCA4" android:textAllCaps="false" />
+        android:layout_margin="4dp" android:background="@drawable/widget_tombol" android:text="@string/widget_masuk" android:textColor="#7FDCA4" android:textAllCaps="false" />
     <Button android:id="@+id/tombol_transfer" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-        android:layout_margin="4dp" android:background="@drawable/widget_tombol" android:text="⇄ Transfer" android:textColor="#FFFFFF" android:textAllCaps="false" />
+        android:layout_margin="4dp" android:background="@drawable/widget_tombol" android:text="@string/widget_transfer" android:textColor="#FFFFFF" android:textAllCaps="false" />
 </LinearLayout>

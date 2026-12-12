@@ -16,23 +16,23 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import java.time.format.DateTimeFormatter
 
-private val fmtTanggal = DateTimeFormatter.ofPattern("EEEE, d MMM yyyy", ID)
+private val fmtTanggal get() = DateTimeFormatter.ofPattern(t("EEEE, d MMM yyyy", "EEEE, MMM d, yyyy"), Bahasa.lokal)
 
 @Composable
 fun ItemBerulang(b: Berulang, onClick: (() -> Unit)?) {
-    val t = b.contoh
+    val c = b.contoh
     ListItem(
         leadingContent = { Avatar(b.nama) },
         headlineContent = { Text(b.nama) },
         supportingContent = {
             Column {
-                Text("${b.frek.label} · ${b.berikutnya.format(fmtTanggal).replaceFirstChar { it.uppercase() }}" + if (t.transfer) "" else " · ${t.dompet}")
-                if (b.kali > 0) Text("Cicilan ke-${b.terbit + 1} dari ${b.kali} · sisa Rp${rp(b.sisa)}", color = MaterialTheme.colorScheme.primary)
+                Text("${b.frek.label} · ${b.berikutnya.format(fmtTanggal).replaceFirstChar { it.uppercase() }}" + if (c.transfer) "" else " · ${namaDompet(c.dompet)}")
+                if (b.kali > 0) Text(t("Cicilan ke-${b.terbit + 1} dari ${b.kali} · sisa Rp${rp(b.sisa)}", "Installment ${b.terbit + 1} of ${b.kali} · Rp${rp(b.sisa)} left"), color = MaterialTheme.colorScheme.primary)
             }
         },
         trailingContent = {
-            val warna = if (t.transfer) MaterialTheme.colorScheme.onSurfaceVariant else if (t.masuk) Hijau else Merah
-            Text((if (t.transfer) "" else if (t.masuk) "+" else "−") + "Rp${rp(t.jumlah)}", color = warna, fontWeight = FontWeight.SemiBold)
+            val warna = if (c.transfer) MaterialTheme.colorScheme.onSurfaceVariant else if (c.masuk) Hijau else Merah
+            Text((if (c.transfer) "" else if (c.masuk) "+" else "−") + "Rp${rp(c.jumlah)}", color = warna, fontWeight = FontWeight.SemiBold)
         },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier,
@@ -50,21 +50,25 @@ fun LayarBerulang(s: Setelan, onKembali: () -> Unit) {
         topBar = {
             TopAppBar(
                 colors = warnaBarPeron(),
-                title = { Text("Transaksi berulang") },
-                navigationIcon = { IconButton(onKembali) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Kembali") } },
+                title = { Text(t("Transaksi berulang", "Recurring transactions")) },
+                navigationIcon = { IconButton(onKembali) { Icon(Icons.AutoMirrored.Filled.ArrowBack, t("Kembali", "Back")) } },
             )
         },
     ) { pad ->
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = 32.dp)) {
             item {
                 Text(
-                    "Dicatat otomatis saat aplikasi dibuka pada atau setelah tanggal jatuh tempo. " +
-                        "Ketuk jadwal untuk mengedit atau menghentikannya. Buat jadwal baru dari form transaksi dengan memilih Ulangi.",
+                    t(
+                        "Dicatat otomatis saat aplikasi dibuka pada atau setelah tanggal jatuh tempo. " +
+                            "Ketuk jadwal untuk mengedit atau menghentikannya. Buat jadwal baru dari form transaksi dengan memilih Ulangi.",
+                        "Recorded automatically when the app is opened on or after the due date. " +
+                            "Tap a schedule to edit or stop it. Create one from the transaction form by choosing Repeat.",
+                    ),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(16.dp),
                 )
             }
-            if (list.isEmpty()) item { Kosong(Icons.Filled.Repeat, "Belum ada transaksi berulang") }
+            if (list.isEmpty()) item { Kosong(Icons.Filled.Repeat, t("Belum ada transaksi berulang", "No recurring transactions yet")) }
             items(list.sortedBy { it.berikutnya }) { b -> ItemBerulang(b) { pilih = b } }
         }
     }

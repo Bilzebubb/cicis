@@ -38,13 +38,15 @@ const val KATEGORI_BIAYA = "Biaya admin"
 fun buatTransfer(tanggal: String, jumlah: Long, dari: String, ke: String, catatan: String) =
     Tx(tanggal, false, jumlah, KATEGORI_TRANSFER, catatan, dari, ke)
 
+fun barisRusak(nama: String, baris: Int) = t("$nama baris $baris rusak", "$nama line $baris is invalid")
+
 fun muat(f: File): List<Tx> = if (!f.exists()) emptyList() else parseTsv(f.readText(), f.name)
 
 /** Validasi penuh: dipakai juga untuk file impor dari luar. */
 fun parseTsv(teks: String, nama: String): List<Tx> =
     teks.lines().withIndex().filter { it.value.isNotBlank() }.map { (i, l) ->
         val c = l.trimEnd('\r').split('\t', limit = 8)
-        val rusak = { "$nama baris ${i + 1} rusak" }
+        val rusak = { barisRusak(nama, i + 1) }
         require(c.size >= 4 && c[1] in setOf("masuk", "keluar", "transfer")) { rusak() }
         val ke = c.getOrNull(6)?.ifBlank { null }
         require(c[1] != "transfer" || ke != null) { rusak() }
@@ -100,13 +102,13 @@ fun rp(n: Long): String = (if (n < 0) "-" else "") + Math.abs(n).toString().reve
 /** Untuk tampilan: -590000 -> "−Rp590.000" (tanda minus di depan Rp, bukan "Rp-590.000"). */
 fun rupiah(n: Long): String = (if (n < 0) "−" else "") + "Rp" + rp(Math.abs(n))
 
-/** 1500000 -> "1,5jt" untuk label grafik. */
+/** 1500000 -> "1,5jt" (Inggris: "1.5M") untuk label grafik. */
 fun rpSingkat(n: Long): String = when {
-    n >= 1_000_000_000 -> String.format(Locale.ROOT, "%.1fM", n / 1e9)
-    n >= 1_000_000 -> String.format(Locale.ROOT, "%.1fjt", n / 1e6)
-    n >= 1_000 -> "${n / 1000}rb"
+    n >= 1_000_000_000 -> String.format(Locale.ROOT, "%.1f", n / 1e9) + t("M", "B")
+    n >= 1_000_000 -> String.format(Locale.ROOT, "%.1f", n / 1e6) + t("jt", "M")
+    n >= 1_000 -> "${n / 1000}" + t("rb", "k")
     else -> n.toString()
-}.replace(".0", "").replace('.', ',')
+}.replace(".0", "").let { if (Bahasa.inggris) it else it.replace('.', ',') }
 
 /** (pemasukan, pengeluaran). Transaksi netral (transfer, utang, penyesuaian) diabaikan. */
 fun total(txs: List<Tx>): Pair<Long, Long> =
@@ -148,7 +150,10 @@ fun kategoriSering(txs: List<Tx>, masuk: Boolean): List<String> =
 
 const val TUNAI = "Tunai"
 
-enum class JenisDompet(val label: String) { Tunai("Tunai"), EWallet("E-Wallet"), Bank("M-Banking"), Lainnya("Lainnya") }
+enum class JenisDompet(private val id: String, private val en: String) {
+    Tunai("Tunai", "Cash"), EWallet("E-Wallet", "E-wallet"), Bank("M-Banking", "Mobile banking"), Lainnya("Lainnya", "Other");
+    val label get() = t(id, en)
+}
 
 val SEMUA_DOMPET: List<Pair<String, JenisDompet>> =
     listOf(TUNAI to JenisDompet.Tunai) +
@@ -189,11 +194,12 @@ fun pinValid(pin: String) = pin.length in 4..6 && pin.all { it.isDigit() }
 // ---------- Kategori ----------
 
 /** Pengeluaran dikelompokkan dengan aturan 50/30/20; target = % dari pemasukan. */
-enum class Kelompok(val label: String, val target: Int) {
-    Kebutuhan("Kebutuhan", 50),
-    Keinginan("Keinginan", 30),
-    Tabungan("Tabungan & Investasi", 20),
-    Pemasukan("Pemasukan", 0),
+enum class Kelompok(private val id: String, private val en: String, val target: Int) {
+    Kebutuhan("Kebutuhan", "Needs", 50),
+    Keinginan("Keinginan", "Wants", 30),
+    Tabungan("Tabungan & Investasi", "Savings & Investing", 20),
+    Pemasukan("Pemasukan", "Income", 0);
+    val label get() = t(id, en)
 }
 
 data class Kategori(val nama: String, val kelompok: Kelompok) {
@@ -214,8 +220,30 @@ val KATEGORI_DEFAULT: List<Kategori> =
             "Gaji", "Bonus & THR", "Usaha", "Freelance", "Hasil Investasi", "Penjualan", "Hadiah", "Pemasukan Lain",
         ).map { Kategori(it, Kelompok.Pemasukan) }
 
+const val KATEGORI_BIAYA_EN = "Admin fee"
+
+/** Kategori awal untuk pengguna baru berbahasa Inggris; disimpan apa adanya (nama kategori adalah data, bukan teks UI). */
+val KATEGORI_DEFAULT_EN: List<Kategori> =
+    listOf(
+        "Groceries", "Housing", "Electricity & Water", "Internet & Phone", "Transportation",
+        "Health", "Education", "Insurance", "Loans & Debt", "Taxes & Fees", "Family", KATEGORI_BIAYA_EN,
+    ).map { Kategori(it, Kelompok.Kebutuhan) } +
+        listOf(
+            "Eating Out", "Shopping & Fashion", "Entertainment", "Subscriptions", "Hobbies",
+            "Travel", "Personal Care", "Gifts & Events", "Charity", "Other",
+        ).map { Kategori(it, Kelompok.Keinginan) } +
+        listOf("Emergency Fund", "Savings", "Investing").map { Kategori(it, Kelompok.Tabungan) } +
+        listOf(
+            "Salary", "Bonus", "Business", "Freelance", "Investment Returns", "Sales", "Gifts", "Other Income",
+        ).map { Kategori(it, Kelompok.Pemasukan) }
+
+fun kategoriBawaan() = if (Bahasa.inggris) KATEGORI_DEFAULT_EN else KATEGORI_DEFAULT
+
+/** Kategori biaya transfer: ikut daftar pengguna (Indonesia atau Inggris). */
+fun kategoriBiaya(saranKeluar: List<String>) = if (KATEGORI_BIAYA_EN in saranKeluar && KATEGORI_BIAYA !in saranKeluar) KATEGORI_BIAYA_EN else KATEGORI_BIAYA
+
 /** File kategori: kelompok\tnama. Belum ada file = kategori default. */
-fun muatKategori(f: File): List<Kategori> = if (!f.exists()) KATEGORI_DEFAULT else
+fun muatKategori(f: File, bawaan: List<Kategori> = KATEGORI_DEFAULT): List<Kategori> = if (!f.exists()) bawaan else
     f.readLines().mapNotNull { l ->
         val c = l.split('\t')
         val k = Kelompok.entries.firstOrNull { it.name == c[0] }
@@ -305,7 +333,7 @@ fun parseCadangan(teks: String, nama: String): Cadangan {
     baris.forEachIndexed { i, l ->
         if (!l.startsWith("@")) return@forEachIndexed
         val c = l.trimEnd('\r').split('\t')
-        val rusak = { IllegalArgumentException("$nama baris ${i + 1} rusak") }
+        val rusak = { IllegalArgumentException(barisRusak(nama, i + 1)) }
         val positif = { s: String? -> s?.toLongOrNull()?.takeIf { it > 0 } ?: throw rusak() }
         if (c.size < 2 || c[1].isBlank()) throw rusak()
         when (c[0]) {
@@ -341,7 +369,10 @@ fun gabungCadangan(lama: Cadangan, baru: Cadangan) = Cadangan(
 
 // ---------- Transaksi berulang ----------
 
-enum class Frekuensi(val label: String) { Harian("Setiap hari"), Mingguan("Setiap minggu"), Bulanan("Setiap bulan"), Tahunan("Setiap tahun") }
+enum class Frekuensi(private val id: String, private val en: String) {
+    Harian("Setiap hari", "Daily"), Mingguan("Setiap minggu", "Weekly"), Bulanan("Setiap bulan", "Monthly"), Tahunan("Setiap tahun", "Yearly");
+    val label get() = t(id, en)
+}
 
 /** `contoh.tanggal` = tanggal mulai; `terbit` = berapa kejadian yang sudah dicatat; `kali` = jumlah kejadian (cicilan), 0 = tanpa batas. */
 data class Berulang(val frek: Frekuensi, val contoh: Tx, val terbit: Int = 0, val kali: Int = 0) {
@@ -359,7 +390,7 @@ data class Berulang(val frek: Frekuensi, val contoh: Tx, val terbit: Int = 0, va
     fun ada(n: Int) = kali == 0 || n < kali
     /** Sisa cicilan yang belum tercatat (0 kalau tanpa batas). */
     val sisa get() = if (kali == 0) 0L else (kali - terbit) * contoh.jumlah
-    val nama get() = if (contoh.transfer) "Transfer ${contoh.dompet} → ${contoh.ke}" else contoh.kategori
+    val nama get() = if (contoh.transfer) "Transfer ${namaDompet(contoh.dompet)} → ${namaDompet(contoh.ke!!)}" else namaKategori(contoh.kategori)
 }
 
 /** Catat semua kejadian yang jatuh tempo sampai `hari` (termasuk yang terlewat). Kembalikan daftar baru + transaksi baru. */
@@ -411,7 +442,7 @@ fun parseBerulang(teks: String, nama: String): List<Berulang> =
         val angka = c.getOrNull(1)?.split('/')
         val n = angka?.get(0)?.toIntOrNull()?.takeIf { it >= 0 }
         val kali = if (angka?.size == 2) angka[1].toIntOrNull()?.takeIf { it > 0 } else 0
-        require(f != null && n != null && kali != null && (angka?.size ?: 0) <= 2 && c.size == 3) { "$nama baris ${i + 1} rusak" }
+        require(f != null && n != null && kali != null && (angka?.size ?: 0) <= 2 && c.size == 3) { barisRusak(nama, i + 1) }
         Berulang(f, parseTsv(c[2], "$nama baris ${i + 1}").single(), n, kali)
     }
 
@@ -424,7 +455,7 @@ fun simpanBerulang(f: File, list: List<Berulang>) = tulisAtomik(f, keBerulang(li
 fun penyesuaian(dompet: String, sekarang: Long, benar: Long, tanggal: LocalDate): Tx? {
     val selisih = benar - sekarang
     if (selisih == 0L) return null
-    return Tx(tanggal.toString(), selisih > 0, Math.abs(selisih), KATEGORI_PENYESUAIAN, "Disesuaikan ke Rp${rp(benar)}", dompet)
+    return Tx(tanggal.toString(), selisih > 0, Math.abs(selisih), KATEGORI_PENYESUAIAN, t("Disesuaikan ke Rp${rp(benar)}", "Adjusted to Rp${rp(benar)}"), dompet)
 }
 
 /** Seperti parseJumlah tapi 0 boleh (saldo dompet bisa kosong). */
@@ -432,12 +463,13 @@ fun parseSaldo(s: String): Long? = s.trim().replace(".", "").replace("_", "").to
 
 // ---------- Utang & piutang ----------
 
-/** Aksi utang: label (dipakai sebagai kategori) dan arah uang di dompet. */
-enum class AksiUtang(val label: String, val masuk: Boolean) {
-    Meminjamkan("Meminjamkan", false),
-    TerimaPelunasan("Dibayar balik", true),
-    Meminjam("Meminjam", true),
-    BayarUtang("Bayar utang", false),
+/** Aksi utang: label (disimpan sebagai kategori, jangan diterjemahkan), teks tampilan Inggris, dan arah uang di dompet. */
+enum class AksiUtang(val label: String, private val en: String, val masuk: Boolean) {
+    Meminjamkan("Meminjamkan", "Lent", false),
+    TerimaPelunasan("Dibayar balik", "Paid back to me", true),
+    Meminjam("Meminjam", "Borrowed", true),
+    BayarUtang("Bayar utang", "Repaid", false);
+    val tampil get() = t(label, en)
 }
 
 fun buatUtang(tanggal: String, aksi: AksiUtang, jumlah: Long, pihak: String, dompet: String, catatan: String) =
@@ -498,7 +530,7 @@ fun parseTarget(teks: String, nama: String): List<Target> =
         val n = c.getOrNull(1)?.toLongOrNull()?.takeIf { it > 0 }
         val tenggat = c.getOrNull(4)?.ifBlank { null }
         require(c.size >= 4 && c[0].isNotBlank() && c[3].isNotBlank() && jenis != null && n != null && (tenggat == null || runCatching { LocalDate.parse(tenggat) }.isSuccess)) {
-            "$nama baris ${i + 1} rusak"
+            barisRusak(nama, i + 1)
         }
         Target(c[0], n, c[3], jenis, tenggat)
     }

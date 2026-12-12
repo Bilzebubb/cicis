@@ -36,6 +36,7 @@
       header .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
       .brand { display: flex; align-items: center; gap: 10px; font: 700 24px var(--rapat); letter-spacing: .5px; text-decoration: none; }
       .brand img { width: 34px; height: 34px; }
+      header nav { display: flex; gap: 16px; }
       header nav a { font-weight: 600; text-decoration: none; padding: 8px 4px; }
       header nav a:hover { text-decoration: underline; }
 
@@ -104,7 +105,7 @@
     <header>
       <div class="wrap">
         <a class="brand" href="/"><img src="/assets/icon.svg" alt="" />Cicis</a>
-        <nav><a href="#unduh">Unduh</a></nav>
+        <nav><a href="#unduh" data-en="Download">Unduh</a> <a href="#" id="ganti-bahasa" lang="en">English</a></nav>
       </div>
     </header>
 
@@ -112,62 +113,62 @@
       <div class="hero">
         <div class="wrap">
           <div>
-            <h1>Catat keuangan di HP sendiri, <em>tanpa iklan</em>.</h1>
-            <p class="lead">Pemasukan, pengeluaran, dan saldo tiap dompet: tunai, e-wallet, dan rekening bank. Semua data tersimpan di HP kamu, tidak dikirim ke mana pun. Gratis dan tanpa akun.</p>
+            <h1 data-en="Track your money on your own phone, &lt;em&gt;with no ads&lt;/em&gt;.">Catat keuangan di HP sendiri, <em>tanpa iklan</em>.</h1>
+            <p class="lead" data-en="Income, expenses, and the balance of every wallet: cash, e-wallets, and bank accounts. All data stays on your phone and is never sent anywhere. Free, no account needed.">Pemasukan, pengeluaran, dan saldo tiap dompet: tunai, e-wallet, dan rekening bank. Semua data tersimpan di HP kamu, tidak dikirim ke mana pun. Gratis dan tanpa akun.</p>
             <a class="btn btn-primary" href="/download/android">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M6 11l6 6 6-6M5 20h14" /></svg>
-              Unduh untuk Android
+              <span data-en="Download for Android">Unduh untuk Android</span>
             </a>
-            <p class="meta">Versi <span id="versi">terbaru</span> · Android 8.0 ke atas · <a href="#pasang">cara memasang</a></p>
+            <p class="meta"><span data-en="Version">Versi</span> <span id="versi" data-en="latest">terbaru</span> · <span data-en="Android 8.0 or newer">Android 8.0 ke atas</span> · <a href="#pasang" data-en="how to install">cara memasang</a></p>
           </div>
-          <div class="jalur" aria-label="Contoh saldo per dompet">
-            <div><span>Tunai</span><i style="--c: var(--brown); --p: 34%"></i><b>Rp425.000</b></div>
+          <div class="jalur" aria-label="Contoh saldo per dompet" data-en-label="Example balance per wallet">
+            <div><span data-en="Cash">Tunai</span><i style="--c: var(--brown); --p: 34%"></i><b>Rp425.000</b></div>
             <div><span>GoPay</span><i style="--c: var(--teal); --p: 18%"></i><b>Rp182.500</b></div>
             <div><span>BCA</span><i style="--c: var(--blue); --p: 100%"></i><b>Rp3.640.000</b></div>
             <div><span>ShopeePay</span><i style="--c: var(--orange); --p: 7%"></i><b>Rp58.000</b></div>
-            <small>Tiap dompet satu jalur. Panjang garisnya mengikuti saldo.</small>
+            <small data-en="One line per wallet. Its length follows the balance.">Tiap dompet satu jalur. Panjang garisnya mengikuti saldo.</small>
           </div>
         </div>
       </div>
 
       <section>
         <div class="wrap">
-          <h2>Tampilan</h2>
+          <h2 data-en="Screenshots">Tampilan</h2>
           <div class="shots">
-            <figure><img src="/assets/shot-beranda.png" alt="Beranda: saldo total, jalur dompet, dan transaksi terbaru" loading="lazy" /><figcaption>Beranda</figcaption></figure>
-            <figure><img src="/assets/shot-statistik.png" alt="Statistik: pengeluaran per kategori dan per bulan" loading="lazy" /><figcaption>Statistik</figcaption></figure>
-            <figure><img src="/assets/shot-form.png" alt="Form catat transaksi: jumlah, kategori, dompet, dan catatan" loading="lazy" /><figcaption>Catat transaksi</figcaption></figure>
+            <figure><img src="/assets/shot-beranda.png" alt="Beranda: saldo total, jalur dompet, dan transaksi terbaru" data-en-alt="Home: total balance, wallet lines, and recent transactions" loading="lazy" /><figcaption data-en="Home">Beranda</figcaption></figure>
+            <figure><img src="/assets/shot-statistik.png" alt="Statistik: pengeluaran per kategori dan per bulan" data-en-alt="Stats: spending by category and by month" loading="lazy" /><figcaption data-en="Stats">Statistik</figcaption></figure>
+            <figure><img src="/assets/shot-form.png" alt="Form catat transaksi: jumlah, kategori, dompet, dan catatan" data-en-alt="Transaction form: amount, category, wallet, and note" loading="lazy" /><figcaption data-en="Add a transaction">Catat transaksi</figcaption></figure>
           </div>
         </div>
       </section>
 
       <section class="panel">
         <div class="wrap">
-          <h2>Kenapa Cicis</h2>
+          <h2 data-en="Why Cicis">Kenapa Cicis</h2>
           <ul class="rute">
-            <li style="--c: var(--brown)"><h3>Semua dompet di satu tempat</h3><p>Tunai, GoPay, OVO, DANA, ShopeePay, dan rekening bank. Transfer antar dompet, lengkap dengan biaya admin.</p></li>
-            <li style="--c: var(--teal)"><h3>Catat dalam hitungan detik</h3><p>Widget di layar utama, shortcut dari ikon aplikasi, dan pengingat harian yang langsung membuka form.</p></li>
-            <li style="--c: var(--blue)"><h3>Anggaran 50/30/20</h3><p>Batas bulanan per kategori, dikelompokkan jadi kebutuhan, keinginan, dan tabungan.</p></li>
-            <li style="--c: var(--purple)"><h3>Berulang dan cicilan</h3><p>Gaji, langganan, dan cicilan tercatat sendiri tiap jatuh tempo, ditambah perkiraan saldo akhir bulan.</p></li>
-            <li style="--c: var(--orange)"><h3>Utang, piutang, dan target</h3><p>Siapa berutang berapa, dan seberapa dekat kamu ke target tabungan.</p></li>
-            <li style="--c: var(--green)"><h3>Data milikmu sendiri</h3><p>Tanpa akun dan tanpa server. Kunci PIN atau sidik jari, plus backup otomatis ke folder pilihanmu.</p></li>
+            <li style="--c: var(--brown)"><h3 data-en="Every wallet in one place">Semua dompet di satu tempat</h3><p data-en="Cash, GoPay, OVO, DANA, ShopeePay, and bank accounts. Transfers between wallets, admin fees included.">Tunai, GoPay, OVO, DANA, ShopeePay, dan rekening bank. Transfer antar dompet, lengkap dengan biaya admin.</p></li>
+            <li style="--c: var(--teal)"><h3 data-en="Record it in seconds">Catat dalam hitungan detik</h3><p data-en="A home screen widget, shortcuts from the app icon, and a daily reminder that opens the form directly.">Widget di layar utama, shortcut dari ikon aplikasi, dan pengingat harian yang langsung membuka form.</p></li>
+            <li style="--c: var(--blue)"><h3 data-en="50/30/20 budgets">Anggaran 50/30/20</h3><p data-en="Monthly limits per category, grouped into needs, wants, and savings.">Batas bulanan per kategori, dikelompokkan jadi kebutuhan, keinginan, dan tabungan.</p></li>
+            <li style="--c: var(--purple)"><h3 data-en="Recurring payments and installments">Berulang dan cicilan</h3><p data-en="Salary, subscriptions, and installments are recorded on their due dates, plus a month-end balance estimate.">Gaji, langganan, dan cicilan tercatat sendiri tiap jatuh tempo, ditambah perkiraan saldo akhir bulan.</p></li>
+            <li style="--c: var(--orange)"><h3 data-en="Debts, loans, and goals">Utang, piutang, dan target</h3><p data-en="Who owes whom how much, and how close you are to your savings goals.">Siapa berutang berapa, dan seberapa dekat kamu ke target tabungan.</p></li>
+            <li style="--c: var(--green)"><h3 data-en="Your data stays yours">Data milikmu sendiri</h3><p data-en="No account and no server. PIN or fingerprint lock, plus automatic backups to a folder you choose.">Tanpa akun dan tanpa server. Kunci PIN atau sidik jari, plus backup otomatis ke folder pilihanmu.</p></li>
           </ul>
         </div>
       </section>
 
       <section id="unduh">
         <div class="wrap">
-          <h2 id="pasang">Unduh dan pasang</h2>
+          <h2 id="pasang" data-en="Download and install">Unduh dan pasang</h2>
           <ol class="langkah">
-            <li><span><a href="/download/android"><strong>Unduh file APK Cicis</strong></a> lewat browser di HP Android.</span></li>
-            <li><span>Buka file yang sudah diunduh. Kalau Android meminta izin, aktifkan <strong>Izinkan dari sumber ini</strong> untuk browser atau pengelola file, lalu kembali.</span></li>
-            <li><span>Ketuk <strong>Instal</strong>. Kalau Play Protect memberi peringatan, pilih <strong>Detail lainnya</strong>, lalu <strong>Tetap instal</strong>.</span></li>
+            <li><span data-en="&lt;a href=&quot;/download/android&quot;&gt;&lt;strong&gt;Download the Cicis APK&lt;/strong&gt;&lt;/a&gt; with the browser on your Android phone."><a href="/download/android"><strong>Unduh file APK Cicis</strong></a> lewat browser di HP Android.</span></li>
+            <li><span data-en="Open the downloaded file. If Android asks for permission, turn on &lt;strong&gt;Allow from this source&lt;/strong&gt; for your browser or file manager, then go back.">Buka file yang sudah diunduh. Kalau Android meminta izin, aktifkan <strong>Izinkan dari sumber ini</strong> untuk browser atau pengelola file, lalu kembali.</span></li>
+            <li><span data-en="Tap &lt;strong&gt;Install&lt;/strong&gt;. If Play Protect shows a warning, choose &lt;strong&gt;More details&lt;/strong&gt;, then &lt;strong&gt;Install anyway&lt;/strong&gt;.">Ketuk <strong>Instal</strong>. Kalau Play Protect memberi peringatan, pilih <strong>Detail lainnya</strong>, lalu <strong>Tetap instal</strong>.</span></li>
           </ol>
-          <p class="catatan">Cicis memberi tahu kalau ada versi baru. Pasang versi baru menimpa yang lama, dan datamu tetap aman.</p>
+          <p class="catatan" data-en="Cicis tells you when a new version is out. Installing it replaces the old one, and your data stays safe.">Cicis memberi tahu kalau ada versi baru. Pasang versi baru menimpa yang lama, dan datamu tetap aman.</p>
           <p style="margin-top: 28px">
             <a class="btn btn-primary" href="/download/android">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M6 11l6 6 6-6M5 20h14" /></svg>
-              Unduh APK
+              <span data-en="Download APK">Unduh APK</span>
             </a>
           </p>
         </div>
@@ -176,12 +177,12 @@
       <section class="panel">
         <div class="wrap dukung">
           <div>
-            <h2 id="dukung" style="margin: 0">Dukung Cicis</h2>
-            <p>Gratis dan tanpa iklan. Kalau terbantu, traktir lewat Saweria (QRIS, GoPay, OVO, DANA).</p>
+            <h2 id="dukung" style="margin: 0" data-en="Support Cicis">Dukung Cicis</h2>
+            <p data-en="Free, with no ads. If it helps you, buy me a coffee on Saweria (QRIS, GoPay, OVO, DANA).">Gratis dan tanpa iklan. Kalau terbantu, traktir lewat Saweria (QRIS, GoPay, OVO, DANA).</p>
           </div>
           <a class="btn" href="https://saweria.co/Bilzebub" target="_blank" rel="noopener">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z" /></svg>
-            Traktir di Saweria
+            <span data-en="Support on Saweria">Traktir di Saweria</span>
           </a>
         </div>
       </section>
@@ -189,15 +190,55 @@
 
     <footer>
       <div class="wrap">
-        <p>Cicis tidak mengirim data keuanganmu ke mana pun. Satu-satunya koneksi internet hanya untuk mengecek versi terbaru.</p>
-        <p><a href="https://github.com/Bilzebubb/cicis" rel="noopener">Kode sumber</a></p>
+        <p data-en="Cicis never sends your financial data anywhere. Its only internet connection is to check for the latest version.">Cicis tidak mengirim data keuanganmu ke mana pun. Satu-satunya koneksi internet hanya untuk mengecek versi terbaru.</p>
+        <p><a href="https://github.com/Bilzebubb/cicis" rel="noopener" data-en="Source code">Kode sumber</a></p>
       </div>
     </footer>
 
     <script>
+      // Bahasa: pilihan tersimpan; kalau belum ada, ikut bahasa browser (Indonesia → id, selain itu en).
+      // Teks Indonesia ada di HTML, versi Inggris di atribut data-en (isi), data-en-alt (alt), data-en-label (aria-label).
+      const meta = document.querySelector('meta[name="description"]');
+      const teks = {
+        id: { title: document.title, desc: meta.content, tombol: "English", lain: "en" },
+        en: {
+          title: "Cicis: track your money on your own phone, with no ads",
+          desc: "A free Android app to record income, expenses, and the balance of every wallet, e-wallet, and bank account. Offline, no account, no ads.",
+          tombol: "Bahasa Indonesia", lain: "id",
+        },
+      };
+      const sasaran = [["data-en", null], ["data-en-alt", "alt"], ["data-en-label", "aria-label"]]; // null = isi elemen
+      const asli = new Map(); // elemen → teks Indonesia aslinya, per atribut
+      function terapkan(bhs) {
+        document.documentElement.lang = bhs;
+        document.title = teks[bhs].title;
+        meta.content = teks[bhs].desc;
+        for (const [atr, ke] of sasaran) {
+          document.querySelectorAll(`[${atr}]`).forEach((el) => {
+            const a = asli.get(el) || {};
+            if (!(atr in a)) a[atr] = ke ? el.getAttribute(ke) : el.innerHTML;
+            asli.set(el, a);
+            if (el.dataset.terisi) return; // nomor versi dari API: sama di kedua bahasa
+            const isi = bhs === "en" ? el.getAttribute(atr) : a[atr];
+            if (ke) el.setAttribute(ke, isi); else el.innerHTML = isi;
+          });
+        }
+        const tombol = document.getElementById("ganti-bahasa");
+        tombol.textContent = teks[bhs].tombol;
+        tombol.lang = teks[bhs].lain;
+      }
+      let bahasa = localStorage.getItem("bahasa") || ((navigator.languages || [navigator.language]).some((l) => /^(id|in)\b/i.test(l)) ? "id" : "en");
+      if (bahasa === "en") terapkan(bahasa);
+      document.getElementById("ganti-bahasa").addEventListener("click", (e) => {
+        e.preventDefault();
+        bahasa = teks[bahasa].lain;
+        localStorage.setItem("bahasa", bahasa);
+        terapkan(bahasa);
+      });
+
       fetch("/api/latest")
         .then((r) => (r.ok ? r.json() : null))
-        .then((d) => { if (d && d.version) document.getElementById("versi").textContent = d.version; })
+        .then((d) => { if (d && d.version) { const v = document.getElementById("versi"); v.textContent = d.version; v.dataset.terisi = "1"; } })
         .catch(() => {});
     </script>
   </body>

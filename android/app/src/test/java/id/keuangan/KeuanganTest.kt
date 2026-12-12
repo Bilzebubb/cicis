@@ -281,4 +281,25 @@ class KeuanganTest {
         assertFalse(lebihBaru("0.1.0", "0.2.0"))
         assertFalse(lebihBaru("0.3.0-beta", "0.2.0"))
     }
+
+    @Test
+    fun bahasaInggris() {
+        Bahasa.atur("en")
+        try {
+            assertEquals("Save", t("Simpan", "Save"))
+            assertEquals("1.5M", rpSingkat(1_500_000))
+            assertEquals("250k", rpSingkat(250_000))
+            assertEquals("Cash", namaDompet(TUNAI))
+            assertEquals("Borrowed", namaKategori(AksiUtang.Meminjam.label))
+            assertEquals("Makan", namaKategori("Makan")) // kategori pengguna tidak diterjemahkan
+            assertEquals("Meminjam", buatUtang("2026-12-01", AksiUtang.Meminjam, 5, "A", TUNAI, "").kategori) // yang disimpan tetap kunci Indonesia
+            assertEquals(KATEGORI_DEFAULT_EN, kategoriBawaan())
+            assertEquals(KATEGORI_DEFAULT_EN.size, KATEGORI_DEFAULT_EN.map { it.masuk to it.nama }.toSet().size)
+            assertEquals(KATEGORI_BIAYA_EN, kategoriBiaya(KATEGORI_DEFAULT_EN.map { it.nama }))
+            assertEquals(KATEGORI_BIAYA, kategoriBiaya(KATEGORI_DEFAULT.map { it.nama }))
+        } finally {
+            Bahasa.atur("id")
+        }
+        assertEquals("Tunai", namaDompet(TUNAI))
+    }
 }

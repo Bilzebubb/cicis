@@ -38,12 +38,12 @@ fun KartuUtang(txs: List<Tx>, onBuka: () -> Unit) {
             Spacer(Modifier.width(12.dp))
             if (piutang == 0L && utang == 0L) {
                 Column(Modifier.weight(1f)) {
-                    Text("Utang & piutang", fontWeight = FontWeight.SemiBold)
-                    Text("Catat pinjaman ke/dari orang lain", style = MaterialTheme.typography.bodySmall)
+                    Text(t("Utang & piutang", "Debts & loans"), fontWeight = FontWeight.SemiBold)
+                    Text(t("Catat pinjaman ke/dari orang lain", "Track money lent to or borrowed from others"), style = MaterialTheme.typography.bodySmall)
                 }
             } else {
-                Angka("Piutang (ditagih)", piutang, Hijau, Modifier.weight(1f))
-                Angka("Utang (dibayar)", utang, MaterialTheme.colorScheme.onSurface, Modifier.weight(1f))
+                Angka(t("Piutang (ditagih)", "Owed to you"), piutang, Hijau, Modifier.weight(1f))
+                Angka(t("Utang (dibayar)", "You owe"), utang, MaterialTheme.colorScheme.onSurface, Modifier.weight(1f))
             }
         }
     }
@@ -63,40 +63,44 @@ fun LayarUtang(txs: List<Tx>, dompetPilihan: List<String>, onTambah: (Tx) -> Uni
         topBar = {
             TopAppBar(
                 colors = warnaBarPeron(),
-                title = { Text("Utang & piutang") },
-                navigationIcon = { IconButton(onKembali) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Kembali") } },
+                title = { Text(t("Utang & piutang", "Debts & loans")) },
+                navigationIcon = { IconButton(onKembali) { Icon(Icons.AutoMirrored.Filled.ArrowBack, t("Kembali", "Back")) } },
             )
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(onClick = { dialog = "" to 0L }, icon = { Icon(Icons.Filled.Add, null) }, text = { Text("Catat") })
+            ExtendedFloatingActionButton(onClick = { dialog = "" to 0L }, icon = { Icon(Icons.Filled.Add, null) }, text = { Text(t("Catat", "Add")) })
         },
     ) { pad ->
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp)) {
             item {
                 Text(
-                    "Pinjaman mengubah saldo dompet, tapi tidak dihitung sebagai pemasukan/pengeluaran. " +
-                        "Ketuk nama untuk mencatat pelunasan atau pinjaman baru. Riwayatnya bisa dicari di tab Transaksi.",
+                    t(
+                        "Pinjaman mengubah saldo dompet, tapi tidak dihitung sebagai pemasukan/pengeluaran. " +
+                            "Ketuk nama untuk mencatat pelunasan atau pinjaman baru. Riwayatnya bisa dicari di tab Transaksi.",
+                        "Loans change wallet balances but don't count as income or expenses. " +
+                            "Tap a name to record a repayment or a new loan. Search the Transactions tab for the history.",
+                    ),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(vertical = 12.dp),
                 )
             }
-            if (sisa.isEmpty()) item { Kosong(Icons.Filled.Handshake, "Belum ada utang atau piutang") }
+            if (sisa.isEmpty()) item { Kosong(Icons.Filled.Handshake, t("Belum ada utang atau piutang", "No debts or loans yet")) }
             items(belum) { (p, n) ->
                 ListItem(
                     leadingContent = { Avatar(p) },
                     headlineContent = { Text(p, fontWeight = FontWeight.SemiBold) },
-                    supportingContent = { Text((if (n > 0) "Berutang ke kamu" else "Kamu berutang") + " · terakhir ${namaHari(terakhir.getValue(p))}") },
+                    supportingContent = { Text((if (n > 0) t("Berutang ke kamu", "Owes you") else t("Kamu berutang", "You owe")) + t(" · terakhir ", " · last ") + namaHari(terakhir.getValue(p))) },
                     trailingContent = { Text("Rp${rp(Math.abs(n))}", color = if (n > 0) Hijau else MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold) },
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     modifier = Modifier.clickable { dialog = p to n },
                 )
             }
-            if (lunas.isNotEmpty()) item { Judul("Lunas") }
+            if (lunas.isNotEmpty()) item { Judul(t("Lunas", "Settled")) }
             items(lunas) { p ->
                 ListItem(
                     leadingContent = { Avatar(p) },
                     headlineContent = { Text(p) },
-                    trailingContent = { Text("Lunas", color = MaterialTheme.colorScheme.onSurfaceVariant) },
+                    trailingContent = { Text(t("Lunas", "Settled"), color = MaterialTheme.colorScheme.onSurfaceVariant) },
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     modifier = Modifier.clickable { dialog = p to 0L },
                 )
@@ -122,11 +126,11 @@ fun DialogUtang(pihakAwal: String, sisa: Long, saranPihak: List<String>, dompetP
 
     AlertDialog(
         onDismissRequest = onTutup,
-        title = { Text(if (pihakAwal.isEmpty()) "Catat utang / piutang" else pihakAwal) },
+        title = { Text(if (pihakAwal.isEmpty()) t("Catat utang / piutang", "Record a debt or loan") else pihakAwal) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (pihakAwal.isEmpty()) {
-                    OutlinedTextField(pihak, { pihak = it }, label = { Text("Nama orang / pihak") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(pihak, { pihak = it }, label = { Text(t("Nama orang / pihak", "Person or party")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     val usul = saranPihak.filter { it != pihak && it.contains(pihak.trim(), true) }
                     if (usul.isNotEmpty()) LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         items(usul) { SuggestionChip({ pihak = it }, { Text(it) }) }
@@ -134,32 +138,32 @@ fun DialogUtang(pihakAwal: String, sisa: Long, saranPihak: List<String>, dompetP
                 }
                 AksiUtang.entries.chunked(2).forEach { baris ->
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        baris.forEach { a -> FilterChip(aksi == a, { aksi = a }, { Text(a.label) }, Modifier.weight(1f)) }
+                        baris.forEach { a -> FilterChip(aksi == a, { aksi = a }, { Text(a.tampil) }, Modifier.weight(1f)) }
                     }
                 }
                 Text(
                     when (aksi) {
-                        AksiUtang.Meminjamkan -> "Uang keluar dari dompet, ${pihak.ifBlank { "dia" }} berutang ke kamu."
-                        AksiUtang.TerimaPelunasan -> "${pihak.ifBlank { "Dia" }} mengembalikan uang, masuk ke dompet."
-                        AksiUtang.Meminjam -> "Kamu menerima pinjaman, masuk ke dompet."
-                        AksiUtang.BayarUtang -> "Kamu membayar utang, keluar dari dompet."
+                        AksiUtang.Meminjamkan -> t("Uang keluar dari dompet, ${pihak.ifBlank { "dia" }} berutang ke kamu.", "Money leaves your wallet; ${pihak.ifBlank { "they" }} owe you.")
+                        AksiUtang.TerimaPelunasan -> t("${pihak.ifBlank { "Dia" }} mengembalikan uang, masuk ke dompet.", "${pihak.ifBlank { "They" }} paid you back; money goes into your wallet.")
+                        AksiUtang.Meminjam -> t("Kamu menerima pinjaman, masuk ke dompet.", "You borrowed money; it goes into your wallet.")
+                        AksiUtang.BayarUtang -> t("Kamu membayar utang, keluar dari dompet.", "You repaid a debt; money leaves your wallet.")
                     },
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 OutlinedTextField(
                     jumlah, { jumlah = it.filter { c -> c.isDigit() || c == '.' } },
-                    label = { Text("Jumlah") }, prefix = { Text("Rp ") }, singleLine = true,
+                    label = { Text(t("Jumlah", "Amount")) }, prefix = { Text("Rp ") }, singleLine = true,
                     isError = jumlah.isNotEmpty() && n == null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Text(if (aksi.masuk) "Masuk ke" else "Dari", style = MaterialTheme.typography.labelLarge)
+                Text(if (aksi.masuk) t("Masuk ke", "Into") else t("Dari", "From"), style = MaterialTheme.typography.labelLarge)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(dompetPilihan) { d ->
-                        FilterChip(d == dompet, { dompet = d }, { Text(d) }, leadingIcon = { Box(Modifier.size(8.dp).clip(CircleShape).background(warnaDompet(d))) })
+                        FilterChip(d == dompet, { dompet = d }, { Text(namaDompet(d)) }, leadingIcon = { Box(Modifier.size(8.dp).clip(CircleShape).background(warnaDompet(d))) })
                     }
                 }
-                OutlinedTextField(catatan, { catatan = it }, label = { Text("Catatan (opsional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(catatan, { catatan = it }, label = { Text(t("Catatan (opsional)", "Note (optional)")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 PilihTanggal(tanggal) { tanggal = it }
             }
         },
@@ -167,8 +171,8 @@ fun DialogUtang(pihakAwal: String, sisa: Long, saranPihak: List<String>, dompetP
             TextButton(
                 { onSimpan(buatUtang(tanggal, aksi, n!!, bersih(pihak), dompet, bersih(catatan))) },
                 enabled = n != null && pihak.isNotBlank(),
-            ) { Text("Simpan") }
+            ) { Text(t("Simpan", "Save")) }
         },
-        dismissButton = { TextButton(onTutup) { Text("Batal") } },
+        dismissButton = { TextButton(onTutup) { Text(t("Batal", "Cancel")) } },
     )
 }

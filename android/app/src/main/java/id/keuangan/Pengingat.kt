@@ -35,6 +35,7 @@ class PengingatWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, para
     override fun doWork(): Result {
         val ctx = applicationContext
         val prefs = Prefs(ctx)
+        Bahasa.atur(prefs.bahasa) // worker bisa jalan tanpa aplikasi pernah dibuka sejak HP menyala
         val hari = LocalDate.now()
 
         if (prefs.notifBerulang) {
@@ -42,8 +43,8 @@ class PengingatWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, para
                 .filter { !it.berikutnya.isAfter(hari) }
             if (jatuh.isNotEmpty()) {
                 kirim(
-                    ctx, 2, "${jatuh.size} transaksi berulang jatuh tempo",
-                    jatuh.joinToString("\n") { "${it.nama} · Rp${rp(it.contoh.jumlah)}" } + "\nBuka aplikasi untuk mencatatnya.",
+                    ctx, 2, t("${jatuh.size} transaksi berulang jatuh tempo", "${jatuh.size} recurring transactions due"),
+                    jatuh.joinToString("\n") { "${it.nama} · Rp${rp(it.contoh.jumlah)}" } + t("\nBuka aplikasi untuk mencatatnya.", "\nOpen the app to record them."),
                 )
             }
         }
@@ -51,12 +52,12 @@ class PengingatWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, para
             if (prefs.backupTerakhir?.startsWith(hari.toString()) != true) {
                 runCatching { backupKeFolder(ctx, android.net.Uri.parse(folder), muatCadangan(ctx)) }
                     .onSuccess { prefs.backupTerakhir = java.time.LocalDateTime.now().withNano(0).toString() }
-                    .onFailure { kirim(ctx, 3, "Backup otomatis gagal", "${it.message}. Buka Pengaturan untuk memilih ulang folder backup.") }
+                    .onFailure { kirim(ctx, 3, t("Backup otomatis gagal", "Auto backup failed"), "${it.message}. " + t("Buka Pengaturan untuk memilih ulang folder backup.", "Open Settings to pick the backup folder again.")) }
             }
         }
         if (prefs.pengingat) {
             val sudahCatat = runCatching { muat(File(ctx.filesDir, "keuangan.tsv")).any { it.tanggal == hari.toString() } }.getOrDefault(true)
-            if (!sudahCatat) kirim(ctx, 1, "Sudah catat keuangan hari ini?", "Ketuk untuk langsung mencatat pengeluaran.", intentCatat(ctx, AKSI_KELUAR, 20))
+            if (!sudahCatat) kirim(ctx, 1, t("Sudah catat keuangan hari ini?", "Recorded your spending today?"), t("Ketuk untuk langsung mencatat pengeluaran.", "Tap to record an expense right away."), intentCatat(ctx, AKSI_KELUAR, 20))
         }
         return Result.success()
     }
@@ -86,7 +87,7 @@ fun bolehNotif(ctx: Context) = Build.VERSION.SDK_INT < 33 ||
 private fun kirim(ctx: Context, id: Int, judul: String, isi: String, aksi: PendingIntent? = null) {
     if (!bolehNotif(ctx)) return
     ctx.getSystemService(NotificationManager::class.java)
-        .createNotificationChannel(NotificationChannel(KANAL, "Pengingat", NotificationManager.IMPORTANCE_DEFAULT))
+        .createNotificationChannel(NotificationChannel(KANAL, t("Pengingat", "Reminders"), NotificationManager.IMPORTANCE_DEFAULT))
     val buka = PendingIntent.getActivity(
         ctx, 0, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
         PendingIntent.FLAG_IMMUTABLE,

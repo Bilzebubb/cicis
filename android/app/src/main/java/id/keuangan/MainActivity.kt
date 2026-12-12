@@ -65,6 +65,7 @@ class MainActivity : FragmentActivity() { // FragmentActivity: dibutuhkan Biomet
     private lateinit var prefs: Prefs
     private var dompetAktif by mutableStateOf(setOf(TUNAI))
     private var pinAktif by mutableStateOf(false)
+    private var bahasa by mutableStateOf("")
     private var biometrik by mutableStateOf(false)
     private var terkunci by mutableStateOf(false)
     private var keluarPada = 0L // kapan aplikasi terakhir ke background
@@ -73,16 +74,18 @@ class MainActivity : FragmentActivity() { // FragmentActivity: dibutuhkan Biomet
         uri ?: return@registerForActivityResult
         val c = Cadangan(txs, anggaran, saldoAwal, dompetAktif, kategori, berulang, target)
         runCatching { contentResolver.openOutputStream(uri)!!.use { it.write(keCadangan(c).toByteArray()) } }
-            .onSuccess { pesan("Backup berhasil: ${txs.size} transaksi, ${anggaran.size} anggaran, ${saldoAwal.size} saldo awal, ${kategori.size} kategori") }
-            .onFailure { pesan("Ekspor gagal: ${it.message}") }
+            .onSuccess { pesan(t("Backup berhasil: ${txs.size} transaksi, ${anggaran.size} anggaran, ${saldoAwal.size} saldo awal, ${kategori.size} kategori",
+                "Backup saved: ${txs.size} transactions, ${anggaran.size} budgets, ${saldoAwal.size} opening balances, ${kategori.size} categories")) }
+            .onFailure { pesan(t("Ekspor gagal: ", "Export failed: ") + it.message) }
     }
 
     private val impor = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri ?: return@registerForActivityResult
-        runCatching { contentResolver.openInputStream(uri)!!.use { parseCadangan(it.readBytes().decodeToString(), "File impor") } }
+        runCatching { contentResolver.openInputStream(uri)!!.use { parseCadangan(it.readBytes().decodeToString(), t("File impor", "Imported file")) } }
             .onSuccess { baru ->
                 val g = gabungCadangan(Cadangan(txs, anggaran, saldoAwal, dompetAktif, kategori, berulang, target), baru)
-                pesan("Impor selesai: ${g.txs.size - txs.size} transaksi baru, ${baru.anggaran.size} anggaran, ${baru.saldoAwal.size} saldo awal")
+                pesan(t("Impor selesai: ${g.txs.size - txs.size} transaksi baru, ${baru.anggaran.size} anggaran, ${baru.saldoAwal.size} saldo awal",
+                    "Import done: ${g.txs.size - txs.size} new transactions, ${baru.anggaran.size} budgets, ${baru.saldoAwal.size} opening balances"))
                 ubahKategori(g.kategori) // sebelum ubahTx, supaya kelompok dari file yang dipakai
                 ubahTx(g.txs)
                 ubahAnggaran(g.anggaran)
@@ -92,25 +95,31 @@ class MainActivity : FragmentActivity() { // FragmentActivity: dibutuhkan Biomet
                 ubahTarget(g.target)
                 jalankanBerulang()
             }
-            .onFailure { pesan("Impor gagal: ${it.message}") } // file rusak ditolak utuh, data lama tidak berubah
+            .onFailure { pesan(t("Impor gagal: ", "Import failed: ") + it.message) } // file rusak ditolak utuh, data lama tidak berubah
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(statusBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT))
+        prefs = Prefs(this)
         fileTx = File(filesDir, "keuangan.tsv")
+        // pengguna lama (sebelum ada pilihan bahasa) tetap berbahasa Indonesia walau HP-nya berbahasa Inggris
+        if (!prefs.bahasaDiatur && fileTx.exists()) prefs.bahasa = "id"
+        Bahasa.atur(prefs.bahasa)
         fileAnggaran = File(filesDir, "anggaran.tsv")
         txs = muatAman(fileTx, ::muat)
         anggaran = muatPeta(fileAnggaran)
         fileSaldoAwal = File(filesDir, "saldo_awal.tsv")
         saldoAwal = muatPeta(fileSaldoAwal)
         fileKategori = File(filesDir, "kategori.tsv")
-        kategori = lengkapiKategori(muatKategori(fileKategori), txs)
+        // pengguna baru mendapat kategori awal dalam bahasanya, langsung disimpan supaya tidak berganti saat bahasa diubah
+        val baru = !fileKategori.exists()
+        kategori = lengkapiKategori(muatKategori(fileKategori, if (txs.isEmpty()) kategoriBawaan() else KATEGORI_DEFAULT), txs)
+        if (baru) ubahKategori(kategori)
         fileBerulang = File(filesDir, "berulang.tsv")
         fileTarget = File(filesDir, "target.tsv")
         target = muatAman(fileTarget, ::muatTarget)
         berulang = muatAman(fileBerulang, ::muatBerulang)
-        prefs = Prefs(this)
         dompetAktif = prefs.dompetAktif
         pengingat = prefs.pengingat
         notifBerulang = prefs.notifBerulang
@@ -120,6 +129,7 @@ class MainActivity : FragmentActivity() { // FragmentActivity: dibutuhkan Biomet
         if (savedInstanceState == null) bukaForm = jenisDariAksi(intent?.action)
         jadwalkanPengingat(this)
         pinAktif = prefs.pinAktif
+        bahasa = prefs.bahasa
         biometrik = prefs.biometrik
         amankanLayar()
         if (prefs.cekVersi != LocalDate.now().toEpochDay()) cekPembaruan(manual = false)
@@ -147,6 +157,7 @@ class MainActivity : FragmentActivity() { // FragmentActivity: dibutuhkan Biomet
                         backupFolder = backupFolder, backupTerakhir = backupTerakhir,
                         aturFolderBackup = ::aturFolderBackup, backupSekarang = ::backupSekarang,
                         versi = versiApp, cekPembaruan = { cekPembaruan(manual = true) }, bukaTautan = ::bukaTautan,
+                        bahasa = bahasa, ubahBahasa = { bahasa = it; prefs.bahasa = it; Bahasa.atur(it) },
                         ubahJadwal = { lama, baru ->
                             ubahBerulang(berulang.map { if (it == lama) baru else it }.filterNotNull())
                             jalankanBerulang() // tanggal baru bisa saja hari ini / sudah lewat
@@ -167,7 +178,7 @@ class MainActivity : FragmentActivity() { // FragmentActivity: dibutuhkan Biomet
     /** File rusak tidak ditimpa: diganti nama jadi `.rusak-<waktu>`, lalu aplikasi mulai dengan daftar kosong. */
     private fun <T> muatAman(f: File, muat: (File) -> List<T>): List<T> = try { muat(f) } catch (e: Exception) {
         f.renameTo(File(filesDir, "${f.name}.rusak-${System.currentTimeMillis()}"))
-        pesan("${e.message}. File lama dicadangkan."); emptyList()
+        pesan("${e.message}. " + t("File lama dicadangkan.", "The old file was kept as a backup.")); emptyList()
     }
 
     override fun onStart() {
@@ -184,7 +195,7 @@ class MainActivity : FragmentActivity() { // FragmentActivity: dibutuhkan Biomet
         // transaksi dulu, baru hitungannya: kalau gagal di tengah, risikonya dobel (terlihat), bukan hilang
         ubahTx(txs + baru)
         if (txs.size >= baru.size && txs.takeLast(baru.size) == baru) ubahBerulang(l)
-        pesan("${baru.size} transaksi berulang dicatat")
+        pesan(t("${baru.size} transaksi berulang dicatat", "${baru.size} recurring transactions recorded"))
     }
 
     private fun tambahBerulang(b: Berulang, ekstra: List<Tx>) {
@@ -194,11 +205,11 @@ class MainActivity : FragmentActivity() { // FragmentActivity: dibutuhkan Biomet
     }
 
     private fun ubahTarget(baru: List<Target>) {
-        runCatching { simpanTarget(fileTarget, baru) }.onSuccess { target = baru }.onFailure { pesan("Gagal menyimpan: ${it.message}") }
+        runCatching { simpanTarget(fileTarget, baru) }.onSuccess { target = baru }.onFailure(::gagalSimpan)
     }
 
     private fun ubahBerulang(baru: List<Berulang>) {
-        runCatching { simpanBerulang(fileBerulang, baru) }.onSuccess { berulang = baru }.onFailure { pesan("Gagal menyimpan: ${it.message}") }
+        runCatching { simpanBerulang(fileBerulang, baru) }.onSuccess { berulang = baru }.onFailure(::gagalSimpan)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -222,9 +233,9 @@ class MainActivity : FragmentActivity() { // FragmentActivity: dibutuhkan Biomet
             .onSuccess {
                 prefs.backupTerakhir = java.time.LocalDateTime.now().withNano(0).toString()
                 backupTerakhir = prefs.backupTerakhir
-                pesan("Backup tersimpan: $it")
+                pesan(t("Backup tersimpan: ", "Backup saved: ") + it)
             }
-            .onFailure { pesan("Backup gagal: ${it.message}") }
+            .onFailure { pesan(t("Backup gagal: ", "Backup failed: ") + it.message) }
     }
 
     override fun onStop() {
@@ -242,7 +253,7 @@ class MainActivity : FragmentActivity() { // FragmentActivity: dibutuhkan Biomet
         // jam dinding ATAU waktu-sejak-nyala; yang kedua hanya berlaku kalau HP belum restart sejak jeda dipasang
         val sisaNyala = prefs.kunciSampaiNyala.let { if (it - nyala <= 3_600_000L) it - nyala else 0L }
         val tunggu = maxOf(prefs.kunciSampai - System.currentTimeMillis(), sisaNyala)
-        if (tunggu > 0) return "Terlalu banyak percobaan. Tunggu ${tunggu / 1000 + 1} detik."
+        if (tunggu > 0) return t("Terlalu banyak percobaan. Tunggu ${tunggu / 1000 + 1} detik.", "Too many attempts. Wait ${tunggu / 1000 + 1} seconds.")
         if (prefs.cekPin(pin)) { prefs.gagal = 0; terkunci = false; return null }
         val gagal = prefs.gagal + 1
         prefs.gagal = gagal
@@ -251,9 +262,9 @@ class MainActivity : FragmentActivity() { // FragmentActivity: dibutuhkan Biomet
             val jeda = minOf(30_000L shl (gagal / 5 - 1).coerceAtMost(7), 3_600_000L)
             prefs.kunciSampai = System.currentTimeMillis() + jeda
             prefs.kunciSampaiNyala = SystemClock.elapsedRealtime() + jeda
-            return "Terlalu banyak percobaan. Coba lagi nanti."
+            return t("Terlalu banyak percobaan. Coba lagi nanti.", "Too many attempts. Try again later.")
         }
-        return "PIN salah. Sisa ${5 - gagal % 5} percobaan."
+        return t("PIN salah. Sisa ${5 - gagal % 5} percobaan.", "Wrong PIN. ${5 - gagal % 5} attempts left.")
     }
 
     private fun bisaBiometrik() =
@@ -268,30 +279,32 @@ class MainActivity : FragmentActivity() { // FragmentActivity: dibutuhkan Biomet
         })
         prompt.authenticate(
             BiometricPrompt.PromptInfo.Builder()
-                .setTitle("Buka Cicis")
-                .setNegativeButtonText("Pakai PIN")
+                .setTitle(t("Buka Cicis", "Unlock Cicis"))
+                .setNegativeButtonText(t("Pakai PIN", "Use PIN"))
                 .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK)
                 .build(),
         )
     }
 
     private fun ubahTx(baru: List<Tx>) {
-        runCatching { simpan(fileTx, baru) }.onSuccess { txs = baru }.onFailure { pesan("Gagal menyimpan: ${it.message}") }
+        runCatching { simpan(fileTx, baru) }.onSuccess { txs = baru }.onFailure(::gagalSimpan)
         // kategori yang diketik baru di form otomatis masuk daftar
         lengkapiKategori(kategori, baru).let { if (it.size != kategori.size) ubahKategori(it) }
     }
 
     private fun ubahKategori(baru: List<Kategori>) {
-        runCatching { simpanKategori(fileKategori, baru) }.onSuccess { kategori = baru }.onFailure { pesan("Gagal menyimpan: ${it.message}") }
+        runCatching { simpanKategori(fileKategori, baru) }.onSuccess { kategori = baru }.onFailure(::gagalSimpan)
     }
 
     private fun ubahAnggaran(baru: Map<String, Long>) {
-        runCatching { simpanPeta(fileAnggaran, baru) }.onSuccess { anggaran = baru }.onFailure { pesan("Gagal menyimpan: ${it.message}") }
+        runCatching { simpanPeta(fileAnggaran, baru) }.onSuccess { anggaran = baru }.onFailure(::gagalSimpan)
     }
 
     private fun ubahSaldoAwal(baru: Map<String, Long>) {
-        runCatching { simpanPeta(fileSaldoAwal, baru) }.onSuccess { saldoAwal = baru }.onFailure { pesan("Gagal menyimpan: ${it.message}") }
+        runCatching { simpanPeta(fileSaldoAwal, baru) }.onSuccess { saldoAwal = baru }.onFailure(::gagalSimpan)
     }
+
+    private fun gagalSimpan(e: Throwable) = pesan(t("Gagal menyimpan: ", "Could not save: ") + e.message)
 
     // pesan lewat snackbar Scaffold (bukan Toast); antre sampai Scaffold tampil, mis. setelah layar kunci dibuka
     private val snackbar = SnackbarHostState()
@@ -299,7 +312,7 @@ class MainActivity : FragmentActivity() { // FragmentActivity: dibutuhkan Biomet
     private val versiApp by lazy { packageManager.getPackageInfo(packageName, 0).versionName ?: "?" }
 
     private fun bukaTautan(url: String) {
-        try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (e: Exception) { pesan("Tidak ada browser untuk membuka tautan") }
+        try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (e: Exception) { pesan(t("Tidak ada browser untuk membuka tautan", "No browser available to open the link")) }
     }
 
     /** Otomatis: sehari sekali saat dibuka, diam kalau gagal atau sudah terbaru. Manual: selalu beri kabar. */
@@ -309,10 +322,11 @@ class MainActivity : FragmentActivity() { // FragmentActivity: dibutuhkan Biomet
             if (v != null) prefs.cekVersi = LocalDate.now().toEpochDay()
             when {
                 v != null && lebihBaru(v, versiApp) -> {
-                    val r = snackbar.showSnackbar("Cicis $v tersedia", "Unduh", withDismissAction = true, duration = SnackbarDuration.Indefinite)
+                    val r = snackbar.showSnackbar(t("Cicis $v tersedia", "Cicis $v is available"), t("Unduh", "Download"), withDismissAction = true, duration = SnackbarDuration.Indefinite)
                     if (r == SnackbarResult.ActionPerformed) bukaTautan("$UNDUH_APK?v=$v") // alamat unik per versi: salinan lama di cache browser tidak terpakai
                 }
-                manual -> pesan(if (v == null) "Gagal memeriksa pembaruan. Coba lagi nanti." else "Cicis sudah versi terbaru ($versiApp)")
+                manual -> pesan(if (v == null) t("Gagal memeriksa pembaruan. Coba lagi nanti.", "Could not check for updates. Try again later.")
+                    else t("Cicis sudah versi terbaru ($versiApp)", "Cicis is up to date ($versiApp)"))
             }
         }
     }
@@ -380,11 +394,12 @@ fun Tema(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = if (isSystemInDarkTheme()) TemaGelap else TemaTerang, typography = Huruf, shapes = Bentuk, content = content)
 }
 
-enum class Tab(val label: String, val ikon: ImageVector) {
-    Beranda("Beranda", Icons.Filled.Home),
-    Transaksi("Transaksi", Icons.AutoMirrored.Filled.List),
-    Statistik("Statistik", Icons.Filled.PieChart),
-    Anggaran("Anggaran", Icons.Filled.Savings),
+enum class Tab(private val id: String, private val en: String, val ikon: ImageVector) {
+    Beranda("Beranda", "Home", Icons.Filled.Home),
+    Transaksi("Transaksi", "Transactions", Icons.AutoMirrored.Filled.List),
+    Statistik("Statistik", "Stats", Icons.Filled.PieChart),
+    Anggaran("Anggaran", "Budget", Icons.Filled.Savings);
+    val label get() = t(id, en)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -437,19 +452,19 @@ fun App(
                 colors = warnaBarPeron(),
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton({ bulanStr = bulan.minusMonths(1).toString() }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Bulan sebelumnya") }
+                        IconButton({ bulanStr = bulan.minusMonths(1).toString() }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, t("Bulan sebelumnya", "Previous month")) }
                         Text(namaBulan(bulan).uppercase(), letterSpacing = 0.5.sp, modifier = Modifier.weight(1f, fill = false))
-                        IconButton({ bulanStr = bulan.plusMonths(1).toString() }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Bulan berikutnya") }
+                        IconButton({ bulanStr = bulan.plusMonths(1).toString() }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, t("Bulan berikutnya", "Next month")) }
                     }
                 },
                 actions = {
-                    if (bulan != YearMonth.now()) IconButton({ bulanStr = YearMonth.now().toString() }) { Icon(Icons.Filled.Today, "Bulan ini") }
+                    if (bulan != YearMonth.now()) IconButton({ bulanStr = YearMonth.now().toString() }) { Icon(Icons.Filled.Today, t("Bulan ini", "This month")) }
                     IconButton({ menu = true }) { Icon(Icons.Filled.MoreVert, "Menu") }
                     DropdownMenu(menu, { menu = false }) {
-                        DropdownMenuItem({ Text("Backup / ekspor") }, { menu = false; ekspor() }, leadingIcon = { Icon(Icons.Filled.Upload, null) })
-                        DropdownMenuItem({ Text("Pulihkan / impor") }, { menu = false; impor() }, leadingIcon = { Icon(Icons.Filled.Download, null) })
+                        DropdownMenuItem({ Text(t("Backup / ekspor", "Back up / export")) }, { menu = false; ekspor() }, leadingIcon = { Icon(Icons.Filled.Upload, null) })
+                        DropdownMenuItem({ Text(t("Pulihkan / impor", "Restore / import")) }, { menu = false; impor() }, leadingIcon = { Icon(Icons.Filled.Download, null) })
                         HorizontalDivider()
-                        DropdownMenuItem({ Text("Pengaturan") }, { menu = false; pengaturan = true }, leadingIcon = { Icon(Icons.Filled.Settings, null) })
+                        DropdownMenuItem({ Text(t("Pengaturan", "Settings")) }, { menu = false; pengaturan = true }, leadingIcon = { Icon(Icons.Filled.Settings, null) })
                     }
                 },
             )
@@ -478,7 +493,7 @@ fun App(
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
             if (tab == Tab.Beranda || tab == Tab.Transaksi) {
-                ExtendedFloatingActionButton(onClick = { jenisBaru = 0; edit = -1 }, icon = { Icon(Icons.Filled.Add, null) }, text = { Text("CATAT", fontFamily = BarlowRapat, fontWeight = FontWeight.Bold, letterSpacing = 1.sp) }, containerColor = MaterialTheme.colorScheme.tertiary, contentColor = MaterialTheme.colorScheme.onTertiary)
+                ExtendedFloatingActionButton(onClick = { jenisBaru = 0; edit = -1 }, icon = { Icon(Icons.Filled.Add, null) }, text = { Text(t("CATAT", "ADD"), fontFamily = BarlowRapat, fontWeight = FontWeight.Bold, letterSpacing = 1.sp) }, containerColor = MaterialTheme.colorScheme.tertiary, contentColor = MaterialTheme.colorScheme.onTertiary)
             }
         },
     ) { pad ->
@@ -519,14 +534,14 @@ fun App(
                 }
                 edit = null
             },
-            onHapus = awal?.let { t ->
+            onHapus = awal?.let { tx ->
                 {
                     ubahTx(txs.filterIndexed { j, _ -> j != i })
                     edit = null
                     scope.launch {
-                        val r = snackbar.showSnackbar("Transaksi dihapus: ${t.kategori} Rp${rp(t.jumlah)}", "Urungkan", duration = SnackbarDuration.Long)
+                        val r = snackbar.showSnackbar(t("Transaksi dihapus: ", "Transaction deleted: ") + "${namaKategori(tx.kategori)} Rp${rp(tx.jumlah)}", t("Urungkan", "Undo"), duration = SnackbarDuration.Long)
                         // txsKini, bukan txs: lambda ini dibuat sebelum penghapusan
-                        if (r == SnackbarResult.ActionPerformed) ubahTx(txsKini.toMutableList().apply { add(minOf(i, size), t) })
+                        if (r == SnackbarResult.ActionPerformed) ubahTx(txsKini.toMutableList().apply { add(minOf(i, size), tx) })
                     }
                 }
             },

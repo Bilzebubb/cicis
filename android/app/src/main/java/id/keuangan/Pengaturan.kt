@@ -58,6 +58,12 @@ class Prefs(ctx: Context) {
         get() = p.getLong("cekVersi", 0)
         set(v) = p.edit().putLong("cekVersi", v).apply()
 
+    /** "" = ikuti bahasa HP, "id", atau "en". */
+    var bahasa: String
+        get() = p.getString("bahasa", "") ?: ""
+        set(v) = p.edit().putString("bahasa", v).apply()
+    val bahasaDiatur get() = p.contains("bahasa")
+
     /** Menit sejak tengah malam. */
     var jamPengingat: Int
         get() = p.getInt("jam", 20 * 60)
@@ -135,6 +141,8 @@ class Setelan(
     val versi: String,
     val cekPembaruan: () -> Unit,
     val bukaTautan: (String) -> Unit,
+    val bahasa: String,
+    val ubahBahasa: (String) -> Unit,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -146,6 +154,7 @@ fun LayarPengaturan(s: Setelan, onKembali: () -> Unit) {
     var kelolaKategori by rememberSaveable { mutableStateOf(false) }
     var lihatBerulang by rememberSaveable { mutableStateOf(false) }
     var dialogJam by remember { mutableStateOf(false) }
+    var dialogBahasa by remember { mutableStateOf(false) }
     // Android 13+: minta izin notifikasi saat pengingat dinyalakan; pengaturan tetap disimpan walau ditolak
     val ctx = LocalContext.current
     var adaIzin by remember { mutableStateOf(bolehNotif(ctx)) }
@@ -169,38 +178,47 @@ fun LayarPengaturan(s: Setelan, onKembali: () -> Unit) {
         topBar = {
             TopAppBar(
                 colors = warnaBarPeron(),
-                title = { Text("Pengaturan") },
-                navigationIcon = { IconButton(onKembali) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Kembali") } },
+                title = { Text(t("Pengaturan", "Settings")) },
+                navigationIcon = { IconButton(onKembali) { Icon(Icons.AutoMirrored.Filled.ArrowBack, t("Kembali", "Back")) } },
             )
         },
     ) { pad ->
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = 32.dp)) {
-            item { Bagian("Keamanan") }
+            item {
+                Bagian(t("Bahasa", "Language"))
+                ListItem(
+                    leadingContent = { Icon(Icons.Filled.Language, null) },
+                    headlineContent = { Text(t("Bahasa aplikasi", "App language")) },
+                    supportingContent = { Text(namaBahasa(s.bahasa)) },
+                    modifier = Modifier.clickable { dialogBahasa = true },
+                )
+            }
+            item { Bagian(t("Keamanan", "Security")) }
             item {
                 ListItem(
                     leadingContent = { Icon(Icons.Filled.Lock, null) },
-                    headlineContent = { Text("Kunci dengan PIN") },
-                    supportingContent = { Text(if (s.pinAktif) "Aktif" else "Minta PIN setiap membuka aplikasi") },
+                    headlineContent = { Text(t("Kunci dengan PIN", "Lock with PIN")) },
+                    supportingContent = { Text(if (s.pinAktif) t("Aktif", "On") else t("Minta PIN setiap membuka aplikasi", "Ask for a PIN every time the app opens")) },
                     trailingContent = { Switch(s.pinAktif, { if (it) dialogPin = true else s.aturPin(null) }) },
                 )
             }
             if (s.pinAktif) item {
                 ListItem(
                     leadingContent = { Icon(Icons.Filled.Password, null) },
-                    headlineContent = { Text("Ubah PIN") },
+                    headlineContent = { Text(t("Ubah PIN", "Change PIN")) },
                     modifier = Modifier.clickable { dialogPin = true },
                 )
             }
             item {
                 ListItem(
                     leadingContent = { Icon(Icons.Filled.Fingerprint, null) },
-                    headlineContent = { Text("Sidik jari / wajah") },
+                    headlineContent = { Text(t("Sidik jari / wajah", "Fingerprint / face")) },
                     supportingContent = {
                         Text(
                             when {
-                                !s.bisaBiometrik -> "Tidak tersedia atau belum didaftarkan di HP ini"
-                                !s.pinAktif -> "Aktifkan PIN dulu"
-                                else -> "Buka aplikasi tanpa mengetik PIN"
+                                !s.bisaBiometrik -> t("Tidak tersedia atau belum didaftarkan di HP ini", "Not available or not set up on this phone")
+                                !s.pinAktif -> t("Aktifkan PIN dulu", "Turn on the PIN first")
+                                else -> t("Buka aplikasi tanpa mengetik PIN", "Unlock without typing the PIN")
                             },
                         )
                     },
@@ -209,21 +227,21 @@ fun LayarPengaturan(s: Setelan, onKembali: () -> Unit) {
             }
             item {
                 Text(
-                    "Lupa PIN berarti data tidak bisa dibuka. Rutin backup dari menu ⋮.",
+                    t("Lupa PIN berarti data tidak bisa dibuka. Rutin backup dari menu ⋮.", "A forgotten PIN means your data can't be opened. Back up regularly from the ⋮ menu."),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 )
             }
 
             item {
-                Bagian("Backup otomatis")
+                Bagian(t("Backup otomatis", "Auto backup"))
                 ListItem(
                     leadingContent = { Icon(Icons.Filled.Backup, null) },
-                    headlineContent = { Text("Folder backup") },
+                    headlineContent = { Text(t("Folder backup", "Backup folder")) },
                     supportingContent = {
                         Text(
-                            s.backupFolder?.let { Uri.decode(it).substringAfterLast(':').ifEmpty { "Penyimpanan internal" } }
-                                ?: "Belum diatur. Pilih folder (mis. Documents) untuk backup harian otomatis.",
+                            s.backupFolder?.let { Uri.decode(it).substringAfterLast(':').ifEmpty { t("Penyimpanan internal", "Internal storage") } }
+                                ?: t("Belum diatur. Pilih folder (mis. Documents) untuk backup harian otomatis.", "Not set. Pick a folder (e.g. Documents) for a daily automatic backup."),
                         )
                     },
                     modifier = Modifier.clickable { pilihFolder.launch(null) },
@@ -231,93 +249,107 @@ fun LayarPengaturan(s: Setelan, onKembali: () -> Unit) {
                 if (s.backupFolder != null) {
                     ListItem(
                         leadingContent = { Icon(Icons.Filled.CloudDone, null) },
-                        headlineContent = { Text("Backup sekarang") },
-                        supportingContent = { Text("Terakhir: ${s.backupTerakhir?.replace('T', ' ') ?: "belum pernah"} · menyimpan 7 backup terakhir") },
+                        headlineContent = { Text(t("Backup sekarang", "Back up now")) },
+                        supportingContent = {
+                            val kapan = s.backupTerakhir?.replace('T', ' ') ?: t("belum pernah", "never")
+                            Text(t("Terakhir: $kapan · menyimpan 7 backup terakhir", "Last: $kapan · keeps the 7 newest backups"))
+                        },
                         modifier = Modifier.clickable { s.backupSekarang() },
                     )
                     ListItem(
                         leadingContent = { Icon(Icons.Filled.CloudOff, null) },
-                        headlineContent = { Text("Matikan backup otomatis") },
-                        supportingContent = { Text("File backup yang sudah ada tidak dihapus") },
+                        headlineContent = { Text(t("Matikan backup otomatis", "Turn off auto backup")) },
+                        supportingContent = { Text(t("File backup yang sudah ada tidak dihapus", "Existing backup files are not deleted")) },
                         modifier = Modifier.clickable { s.aturFolderBackup(null) },
                     )
                 }
                 Text(
-                    "File backup tidak terenkripsi. Simpan di folder yang hanya kamu akses.",
+                    t("File backup tidak terenkripsi. Simpan di folder yang hanya kamu akses.", "Backup files are not encrypted. Keep them in a folder only you can access."),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
             item {
-                Bagian("Pengingat")
+                Bagian(t("Pengingat", "Reminders"))
                 ListItem(
                     leadingContent = { Icon(Icons.Filled.Notifications, null) },
-                    headlineContent = { Text("Pengingat harian") },
-                    supportingContent = { Text("Hanya muncul kalau hari itu belum ada transaksi") },
+                    headlineContent = { Text(t("Pengingat harian", "Daily reminder")) },
+                    supportingContent = { Text(t("Hanya muncul kalau hari itu belum ada transaksi", "Only shows if nothing was recorded that day")) },
                     trailingContent = { Switch(s.pengingat, { s.ubahPengingat(it); if (it) mintaIzin() }) },
                 )
                 ListItem(
                     leadingContent = { Icon(Icons.Filled.Schedule, null) },
-                    headlineContent = { Text("Jam pengingat") },
+                    headlineContent = { Text(t("Jam pengingat", "Reminder time")) },
                     trailingContent = { Text("%02d.%02d".format(s.jamPengingat / 60, s.jamPengingat % 60), color = MaterialTheme.colorScheme.primary) },
                     modifier = Modifier.clickable { dialogJam = true },
                 )
                 ListItem(
                     leadingContent = { Icon(Icons.Filled.EventRepeat, null) },
-                    headlineContent = { Text("Notifikasi transaksi berulang") },
-                    supportingContent = { Text("Beri tahu saat ada yang jatuh tempo") },
+                    headlineContent = { Text(t("Notifikasi transaksi berulang", "Recurring transaction alerts")) },
+                    supportingContent = { Text(t("Beri tahu saat ada yang jatuh tempo", "Notify me when one is due")) },
                     trailingContent = { Switch(s.notifBerulang, { s.ubahNotifBerulang(it); if (it) mintaIzin() }) },
                 )
                 ListItem(
                     leadingContent = { Icon(Icons.Filled.Repeat, null) },
-                    headlineContent = { Text("Transaksi berulang") },
-                    supportingContent = { Text(if (s.berulang.isEmpty()) "Belum ada. Buat dari form transaksi (Ulangi)." else "${s.berulang.size} jadwal aktif") },
+                    headlineContent = { Text(t("Transaksi berulang", "Recurring transactions")) },
+                    supportingContent = {
+                        Text(
+                            if (s.berulang.isEmpty()) t("Belum ada. Buat dari form transaksi (Ulangi).", "None yet. Create one from the transaction form (Repeat).")
+                            else t("${s.berulang.size} jadwal aktif", "${s.berulang.size} active schedules"),
+                        )
+                    },
                     modifier = Modifier.clickable { lihatBerulang = true },
                 )
                 if ((s.pengingat || s.notifBerulang) && !adaIzin) {
                     Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         Text(
-                            "Izin notifikasi belum diberikan.", Modifier.weight(1f),
+                            t("Izin notifikasi belum diberikan.", "Notification permission not granted."), Modifier.weight(1f),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
                         )
-                        TextButton({ mintaIzin() }) { Text("Izinkan notifikasi") }
+                        TextButton({ mintaIzin() }) { Text(t("Izinkan notifikasi", "Allow notifications")) }
                     }
                 }
             }
             item {
-                Bagian("Kategori")
+                Bagian(t("Kategori", "Categories"))
                 ListItem(
                     leadingContent = { Icon(Icons.Filled.Category, null) },
-                    headlineContent = { Text("Kelola kategori") },
-                    supportingContent = { Text("${s.kategori.count { !it.masuk }} pengeluaran · ${s.kategori.count { it.masuk }} pemasukan") },
+                    headlineContent = { Text(t("Kelola kategori", "Manage categories")) },
+                    supportingContent = {
+                        val k = s.kategori.count { !it.masuk }; val m = s.kategori.count { it.masuk }
+                        Text(t("$k pengeluaran · $m pemasukan", "$k expense · $m income"))
+                    },
                     modifier = Modifier.clickable { kelolaKategori = true },
                 )
             }
             item {
-                Bagian("Dompet & rekening")
+                Bagian(t("Dompet & rekening", "Wallets & accounts"))
                 val aktif = SEMUA_DOMPET.count { it.first in s.dompetAktif }
                 ListItem(
                     leadingContent = { Icon(Icons.Filled.AccountBalanceWallet, null) },
-                    headlineContent = { Text("Kelola dompet & rekening") },
-                    supportingContent = { Text("$aktif aktif · saldo awal Rp${rp(s.saldoAwal.values.sum())}") },
+                    headlineContent = { Text(t("Kelola dompet & rekening", "Manage wallets & accounts")) },
+                    supportingContent = {
+                        val awal = rp(s.saldoAwal.values.sum())
+                        Text(t("$aktif aktif · saldo awal Rp$awal", "$aktif active · opening balance Rp$awal"))
+                    },
                     trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) },
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     modifier = Modifier.clickable { kelolaDompet = true },
                 )
             }
             item {
-                Bagian("Tentang")
+                Bagian(t("Tentang", "About"))
                 ListItem(
                     leadingContent = { Icon(Icons.Filled.SystemUpdate, null) },
-                    headlineContent = { Text("Periksa pembaruan") },
-                    supportingContent = { Text("Versi ${s.versi} · dicek otomatis sehari sekali") },
+                    headlineContent = { Text(t("Periksa pembaruan", "Check for updates")) },
+                    supportingContent = { Text(t("Versi ${s.versi} · dicek otomatis sehari sekali", "Version ${s.versi} · checked automatically once a day")) },
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     modifier = Modifier.clickable { s.cekPembaruan() },
                 )
                 ListItem(
                     leadingContent = { Icon(Icons.Filled.Favorite, null) },
-                    headlineContent = { Text("Dukung Cicis") },
-                    supportingContent = { Text("Gratis dan tanpa iklan. Traktir lewat Saweria (QRIS, GoPay, OVO, DANA).") },
+                    headlineContent = { Text(t("Dukung Cicis", "Support Cicis")) },
+                    supportingContent = { Text(t("Gratis dan tanpa iklan. Traktir lewat Saweria (QRIS, GoPay, OVO, DANA).", "Free, with no ads. Buy me a coffee on Saweria (QRIS, GoPay, OVO, DANA).")) },
                     trailingContent = { Icon(Icons.AutoMirrored.Filled.OpenInNew, null) },
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     modifier = Modifier.clickable { s.bukaTautan(SAWERIA) },
@@ -326,9 +358,30 @@ fun LayarPengaturan(s: Setelan, onKembali: () -> Unit) {
         }
     }
 
+    if (dialogBahasa) AlertDialog(
+        onDismissRequest = { dialogBahasa = false },
+        title = { Text(t("Bahasa aplikasi", "App language")) },
+        text = {
+            Column {
+                listOf("", "id", "en").forEach { b ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable { s.ubahBahasa(b); dialogBahasa = false }.padding(vertical = 12.dp),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    ) {
+                        RadioButton(s.bahasa == b, null)
+                        Text(namaBahasa(b), Modifier.padding(start = 12.dp))
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton({ dialogBahasa = false }) { Text(t("Tutup", "Close")) } },
+    )
     if (dialogJam) DialogJam(s.jamPengingat, onTutup = { dialogJam = false }) { s.ubahJam(it); dialogJam = false }
     if (dialogPin) DialogPin(onTutup = { dialogPin = false }) { s.aturPin(it); dialogPin = false }
 }
+
+/** Nama bahasa ditulis dalam bahasanya sendiri, supaya tetap terbaca setelah salah pilih. */
+private fun namaBahasa(b: String) = when (b) { "id" -> "Bahasa Indonesia"; "en" -> "English"; else -> t("Ikuti bahasa HP", "Use phone language") }
 
 @Composable
 private fun Bagian(judul: String) = Text(
@@ -343,10 +396,10 @@ fun DialogJam(menit: Int, onTutup: () -> Unit, onSimpan: (Int) -> Unit) {
     val st = rememberTimePickerState(menit / 60, menit % 60, is24Hour = true)
     AlertDialog(
         onDismissRequest = onTutup,
-        title = { Text("Jam pengingat") },
+        title = { Text(t("Jam pengingat", "Reminder time")) },
         text = { TimeInput(st) },
-        confirmButton = { TextButton({ onSimpan(st.hour * 60 + st.minute) }) { Text("Simpan") } },
-        dismissButton = { TextButton(onTutup) { Text("Batal") } },
+        confirmButton = { TextButton({ onSimpan(st.hour * 60 + st.minute) }) { Text(t("Simpan", "Save")) } },
+        dismissButton = { TextButton(onTutup) { Text(t("Batal", "Cancel")) } },
     )
 }
 
@@ -357,18 +410,18 @@ fun DialogSaldoAwal(dompet: String, awal: Long?, onTutup: () -> Unit, onSimpan: 
     val n = parseJumlah(jumlah)
     AlertDialog(
         onDismissRequest = onTutup,
-        title = { Text("Saldo awal $dompet") },
+        title = { Text(t("Saldo awal ", "Opening balance: ") + namaDompet(dompet)) },
         text = {
             OutlinedTextField(
                 jumlah, { jumlah = it.filter { c -> c.isDigit() || c == '.' } },
-                label = { Text("Jumlah") }, prefix = { Text("Rp ") }, singleLine = true,
+                label = { Text(t("Jumlah", "Amount")) }, prefix = { Text("Rp ") }, singleLine = true,
                 isError = jumlah.isNotEmpty() && n == null,
-                supportingText = { Text("Kosongkan untuk menghapus") },
+                supportingText = { Text(t("Kosongkan untuk menghapus", "Leave empty to remove")) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             )
         },
-        confirmButton = { TextButton({ onSimpan(n) }, enabled = jumlah.isBlank() || n != null) { Text("Simpan") } },
-        dismissButton = { TextButton(onTutup) { Text("Batal") } },
+        confirmButton = { TextButton({ onSimpan(n) }, enabled = jumlah.isBlank() || n != null) { Text(t("Simpan", "Save")) } },
+        dismissButton = { TextButton(onTutup) { Text(t("Batal", "Cancel")) } },
     )
 }
 
@@ -381,23 +434,23 @@ fun DialogPin(onTutup: () -> Unit, onSimpan: (String) -> Unit) {
 
     AlertDialog(
         onDismissRequest = onTutup,
-        title = { Text("Atur PIN") },
+        title = { Text(t("Atur PIN", "Set PIN")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
-                    pin, { pin = angka(it) }, label = { Text("PIN baru (4–6 angka)") }, singleLine = true,
+                    pin, { pin = angka(it) }, label = { Text(t("PIN baru (4–6 angka)", "New PIN (4–6 digits)")) }, singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                 )
                 OutlinedTextField(
-                    ulang, { ulang = angka(it) }, label = { Text("Ulangi PIN") }, singleLine = true,
-                    isError = !cocok, supportingText = { if (!cocok) Text("PIN tidak sama") },
+                    ulang, { ulang = angka(it) }, label = { Text(t("Ulangi PIN", "Repeat PIN")) }, singleLine = true,
+                    isError = !cocok, supportingText = { if (!cocok) Text(t("PIN tidak sama", "PINs don't match")) },
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                 )
             }
         },
-        confirmButton = { TextButton({ onSimpan(pin) }, enabled = pinValid(pin) && pin == ulang) { Text("Simpan") } },
-        dismissButton = { TextButton(onTutup) { Text("Batal") } },
+        confirmButton = { TextButton({ onSimpan(pin) }, enabled = pinValid(pin) && pin == ulang) { Text(t("Simpan", "Save")) } },
+        dismissButton = { TextButton(onTutup) { Text(t("Batal", "Cancel")) } },
     )
 }

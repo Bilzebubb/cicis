@@ -31,8 +31,9 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 val ID: Locale = Locale.forLanguageTag("id-ID")
-private val fmtBulan = DateTimeFormatter.ofPattern("MMMM yyyy", ID)
-private val fmtHari = DateTimeFormatter.ofPattern("EEEE, d MMMM", ID)
+// dibuat ulang tiap kali: mengikuti bahasa yang sedang dipilih
+private val fmtBulan get() = DateTimeFormatter.ofPattern("MMMM yyyy", Bahasa.lokal)
+private val fmtHari get() = DateTimeFormatter.ofPattern(t("EEEE, d MMMM", "EEEE, MMMM d"), Bahasa.lokal)
 
 fun namaBulan(ym: YearMonth) = ym.format(fmtBulan).replaceFirstChar { it.uppercase() }
 fun namaHari(tgl: String) = LocalDate.parse(tgl).format(fmtHari).replaceFirstChar { it.uppercase() }
@@ -108,8 +109,8 @@ fun ItemTransaksi(t: Tx, tampilTanggal: Boolean, onClick: () -> Unit) {
     ) {
         Rel(t)
         Column(Modifier.weight(1f).padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 10.dp)) {
-            Text(if (t.transfer) "${t.dompet} → ${t.ke}" else t.kategori, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val dompet = if (t.transfer) "Transfer" else listOfNotNull(t.pihak, t.dompet).joinToString(" · ")
+            Text(if (t.transfer) "${namaDompet(t.dompet)} → ${namaDompet(t.ke!!)}" else namaKategori(t.kategori), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val dompet = if (t.transfer) "Transfer" else listOfNotNull(t.pihak, namaDompet(t.dompet)).joinToString(" · ")
             val info = listOfNotNull(if (tampilTanggal) namaHari(t.tanggal) else null, dompet, t.catatan.ifEmpty { null })
             if (info.isNotEmpty()) Text(info.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -187,45 +188,49 @@ fun Beranda(txs: List<Tx>, bulan: YearMonth, anggaran: Map<String, Long>, dompet
         item {
             // band saldo menyatu dengan top bar putih
             Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow).padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 24.dp)) {
-                Text("SALDO TOTAL", style = MaterialTheme.typography.labelMedium, letterSpacing = 1.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(t("SALDO TOTAL", "TOTAL BALANCE"), style = MaterialTheme.typography.labelMedium, letterSpacing = 1.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(rupiah(saldo.values.sum()), style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
                 val jadwalSisa = if (bulan == YearMonth.now()) jadwalSisaBulan(berulang, LocalDate.now()) else 0L
                 if (jadwalSisa != 0L) Text(
-                    "Perkiraan akhir bulan ${rupiah(saldo.values.sum() + jadwalSisa)} (${if (jadwalSisa > 0) "+" else "−"}Rp${rp(Math.abs(jadwalSisa))} dari jadwal berulang)",
+                    (if (jadwalSisa > 0) "+" else "−").let { tanda ->
+                        val akhir = rupiah(saldo.values.sum() + jadwalSisa); val ubah = "${tanda}Rp${rp(Math.abs(jadwalSisa))}"
+                        t("Perkiraan akhir bulan $akhir ($ubah dari jadwal berulang)", "Month-end estimate $akhir ($ubah from recurring)")
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = if (saldo.values.sum() + jadwalSisa < 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(16.dp))
                 Row {
-                    AngkaPeron("Masuk bulan ini", "+Rp${rp(masuk)}", Modifier.weight(1f))
-                    AngkaPeron("Keluar bulan ini", "−Rp${rp(keluar)}", Modifier.weight(1f))
+                    AngkaPeron(t("Masuk bulan ini", "In this month"), "+Rp${rp(masuk)}", Modifier.weight(1f))
+                    AngkaPeron(t("Keluar bulan ini", "Out this month"), "−Rp${rp(keluar)}", Modifier.weight(1f))
                 }
                 val selisih = masuk - keluar
                 Text(
-                    if (masuk == 0L && keluar == 0L) "Belum ada transaksi bulan ini"
-                    else if (selisih >= 0) "Hemat Rp${rp(selisih)}" + (if (masuk > 0) " (${selisih * 100 / masuk}% dari pemasukan)" else "")
-                    else "Defisit Rp${rp(-selisih)} bulan ini",
+                    if (masuk == 0L && keluar == 0L) t("Belum ada transaksi bulan ini", "No transactions this month yet")
+                    else if (selisih >= 0) t("Hemat Rp${rp(selisih)}", "Saved Rp${rp(selisih)}") +
+                        (if (masuk > 0) (selisih * 100 / masuk).let { p -> t(" ($p% dari pemasukan)", " ($p% of income)") } else "")
+                    else t("Defisit Rp${rp(-selisih)} bulan ini", "Short by Rp${rp(-selisih)} this month"),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp),
                 )
             }
         }
         item {
             Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow).padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 8.dp)) {
-                Judul("Jalur dompet")
+                Judul(t("Jalur dompet", "Wallet lines"))
                 JalurDompet(saldo, dompetAktif) { sesuaikan = it }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
-        item { Box(px) { Judul("Transaksi terbaru") { if (terbaru.isNotEmpty()) TextButton(lihatSemua) { Text("Lihat semua") } } } }
-        if (terbaru.isEmpty()) item { Kosong(Icons.AutoMirrored.Filled.ReceiptLong, "Belum ada transaksi di ${namaBulan(bulan)}") }
+        item { Box(px) { Judul(t("Transaksi terbaru", "Recent transactions")) { if (terbaru.isNotEmpty()) TextButton(lihatSemua) { Text(t("Lihat semua", "See all")) } } } }
+        if (terbaru.isEmpty()) item { Kosong(Icons.AutoMirrored.Filled.ReceiptLong, t("Belum ada transaksi di ${namaBulan(bulan)}", "No transactions in ${namaBulan(bulan)}")) }
         items(terbaru) { (i, t) -> Box(px) { ItemTransaksi(t, true) { onBuka(i) } } }
         val segera = akanDatang(berulang, LocalDate.now())
         if (segera.isNotEmpty()) {
-            item { Box(px) { Judul("Akan datang (7 hari)") } }
+            item { Box(px) { Judul(t("Akan datang (7 hari)", "Coming up (7 days)")) } }
             items(segera.take(5)) { b -> Box(px) { ItemBerulang(b) { onBukaJadwal(b) } } }
         }
         if (peringatan.isNotEmpty()) {
-            item { Box(px) { Judul("Peringatan anggaran") } }
+            item { Box(px) { Judul(t("Peringatan anggaran", "Budget alerts")) } }
             items(peringatan) { (k, dipakai, batas) ->
                 val rasio = dipakai.toFloat() / batas
                 Kartu {
@@ -233,7 +238,8 @@ fun Beranda(txs: List<Tx>, bulan: YearMonth, anggaran: Map<String, Long>, dompet
                         Icon(Icons.Filled.Warning, null, tint = warnaPakai(rasio))
                         Spacer(Modifier.width(12.dp))
                         Text(
-                            if (rasio > 1f) "$k melebihi anggaran Rp${rp(dipakai - batas)}" else "$k sudah ${(rasio * 100).toInt()}% dari anggaran",
+                            if (rasio > 1f) t("$k melebihi anggaran Rp${rp(dipakai - batas)}", "$k is Rp${rp(dipakai - batas)} over budget")
+                            else (rasio * 100).toInt().let { p -> t("$k sudah $p% dari anggaran", "$k has used $p% of its budget") },
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }
@@ -242,7 +248,7 @@ fun Beranda(txs: List<Tx>, bulan: YearMonth, anggaran: Map<String, Long>, dompet
         }
         item { KartuUtang(txs, onBukaUtang) }
         if (target.isNotEmpty()) {
-            item { Box(px) { Judul("Target tabungan") { TextButton(onLihatTarget) { Text("Kelola") } } } }
+            item { Box(px) { Judul(t("Target tabungan", "Savings goals")) { TextButton(onLihatTarget) { Text(t("Kelola", "Manage")) } } } }
             items(target.take(3)) { t -> KartuTarget(t, txs, saldoAwal, ringkas = true, onClick = onLihatTarget) }
         }
     }
@@ -276,13 +282,13 @@ fun JalurDompet(saldo: Map<String, Long>, aktif: Set<String>, onKetuk: (String) 
         val n = saldo[d] ?: 0L
         val porsi = (Math.abs(n).toFloat() / maks).let { if (n == 0L) 0f else it.coerceAtLeast(0.06f) }
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { onKetuk(d) }, verticalAlignment = Alignment.CenterVertically) {
-            Text(d, Modifier.width(92.dp), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(namaDompet(d), Modifier.width(92.dp), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Garis(porsi, warnaDompet(d), Modifier.weight(1f).padding(horizontal = 8.dp))
             Text(rupiah(n), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = if (n < 0) Merah else Color.Unspecified, maxLines = 1)
         }
     }
     if (kosong > 0) TextButton({ semua = !semua }, contentPadding = PaddingValues(0.dp)) {
-        Text(if (semua) "Sembunyikan dompet kosong" else "Tampilkan $kosong dompet kosong")
+        Text(if (semua) t("Sembunyikan dompet kosong", "Hide empty wallets") else t("Tampilkan $kosong dompet kosong", "Show $kosong empty wallets"))
         Icon(if (semua) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, null, Modifier.size(18.dp))
     }
 }
@@ -293,25 +299,26 @@ fun DialogSesuaikan(dompet: String, sekarang: Long, onTutup: () -> Unit, onSimpa
     val benar = parseSaldo(teks)
     AlertDialog(
         onDismissRequest = onTutup,
-        title = { Text("Sesuaikan saldo $dompet") },
+        title = { Text(t("Sesuaikan saldo ", "Adjust balance: ") + namaDompet(dompet)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Saldo di aplikasi: ${rupiah(sekarang)}. Isi saldo sebenarnya (lihat di aplikasi $dompet).", style = MaterialTheme.typography.bodyMedium)
+                Text(t("Saldo di aplikasi: ${rupiah(sekarang)}. Isi saldo sebenarnya (lihat di aplikasi $dompet).", "Balance in the app: ${rupiah(sekarang)}. Enter the real balance (check your ${namaDompet(dompet)} app)."), style = MaterialTheme.typography.bodyMedium)
                 OutlinedTextField(
                     teks, { teks = it.filter { c -> c.isDigit() || c == '.' } },
-                    label = { Text("Saldo sebenarnya") }, prefix = { Text("Rp ") }, singleLine = true,
+                    label = { Text(t("Saldo sebenarnya", "Real balance")) }, prefix = { Text("Rp ") }, singleLine = true,
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
                     supportingText = {
                         benar?.let { b ->
                             val d = b - sekarang
-                            Text(if (d == 0L) "Sudah sesuai" else "Dicatat penyesuaian ${if (d > 0) "+" else "−"}Rp${rp(Math.abs(d))}, bukan pemasukan/pengeluaran")
+                            val ubah = "${if (d > 0) "+" else "−"}Rp${rp(Math.abs(d))}"
+                            Text(if (d == 0L) t("Sudah sesuai", "Already matches") else t("Dicatat penyesuaian $ubah, bukan pemasukan/pengeluaran", "Recorded as a $ubah adjustment, not income or expense"))
                         }
                     },
                 )
             }
         },
-        confirmButton = { TextButton({ onSimpan(benar!!) }, enabled = benar != null && benar != sekarang) { Text("Simpan") } },
-        dismissButton = { TextButton(onTutup) { Text("Batal") } },
+        confirmButton = { TextButton({ onSimpan(benar!!) }, enabled = benar != null && benar != sekarang) { Text(t("Simpan", "Save")) } },
+        dismissButton = { TextButton(onTutup) { Text(t("Batal", "Cancel")) } },
     )
 }
 
@@ -327,7 +334,7 @@ fun DaftarTransaksi(txs: List<Tx>, bulan: YearMonth, onBuka: (Int) -> Unit) {
     val hasil = txs.withIndex().filter { (_, t) ->
         (semuaBulan || t.tanggal.startsWith(bulan.toString())) &&
             (jenis == 0 || if (jenis == 3) t.transfer else !t.transfer && t.masuk == (jenis == 1)) &&
-            (q.isEmpty() || t.kategori.contains(q, true) || t.catatan.contains(q, true) || t.dompet.contains(q, true) || t.ke?.contains(q, true) == true || t.pihak?.contains(q, true) == true || t.jumlah.toString().contains(q.replace(".", "")))
+            (q.isEmpty() || t.kategori.contains(q, true) || namaKategori(t.kategori).contains(q, true) || namaDompet(t.dompet).contains(q, true) || t.catatan.contains(q, true) || t.dompet.contains(q, true) || t.ke?.contains(q, true) == true || t.pihak?.contains(q, true) == true || t.jumlah.toString().contains(q.replace(".", "")))
     }
     val perHari = hasil.groupBy { it.value.tanggal }.toSortedMap(reverseOrder())
 
@@ -335,27 +342,27 @@ fun DaftarTransaksi(txs: List<Tx>, bulan: YearMonth, onBuka: (Int) -> Unit) {
         item {
             OutlinedTextField(
                 cari, { cari = it }, Modifier.fillMaxWidth(),
-                placeholder = { Text("Cari transaksi", maxLines = 1) },
+                placeholder = { Text(t("Cari transaksi", "Search transactions"), maxLines = 1) },
                 leadingIcon = { Icon(Icons.Filled.Search, null) },
-                trailingIcon = { if (cari.isNotEmpty()) IconButton({ cari = "" }) { Icon(Icons.Filled.Close, "Hapus pencarian") } },
+                trailingIcon = { if (cari.isNotEmpty()) IconButton({ cari = "" }) { Icon(Icons.Filled.Close, t("Hapus pencarian", "Clear search")) } },
                 singleLine = true,
             )
             Spacer(Modifier.height(8.dp))
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                listOf("Semua", "Masuk", "Keluar", "Transfer").forEachIndexed { i, s ->
+                listOf(t("Semua", "All"), t("Masuk", "In"), t("Keluar", "Out"), "Transfer").forEachIndexed { i, s ->
                     SegmentedButton(jenis == i, { jenis = i }, SegmentedButtonDefaults.itemShape(i, 4), colors = warnaSegmen(), icon = {}) { Text(s, maxLines = 1) }
                 }
             }
             if (hasil.isNotEmpty()) {
                 val (m, k) = total(hasil.map { it.value })
                 Text(
-                    "${hasil.size} transaksi${if (semuaBulan) " di semua bulan" else ""} · +Rp${rp(m)} · −Rp${rp(k)}",
+                    t("${hasil.size} transaksi${if (semuaBulan) " di semua bulan" else ""}", "${hasil.size} transactions${if (semuaBulan) " in all months" else ""}") + " · +Rp${rp(m)} · −Rp${rp(k)}",
                     style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 8.dp),
                 )
             }
         }
-        if (hasil.isEmpty()) item { Kosong(Icons.Filled.SearchOff, if (q.isEmpty()) "Tidak ada transaksi" else "Tidak ditemukan") }
+        if (hasil.isEmpty()) item { Kosong(Icons.Filled.SearchOff, if (q.isEmpty()) t("Tidak ada transaksi", "No transactions") else t("Tidak ditemukan", "Nothing found")) }
         perHari.forEach { (tgl, list) ->
             item(key = "h$tgl") {
                 val (m, k) = total(list.map { it.value })
@@ -382,7 +389,7 @@ fun Statistik(txs: List<Tx>, bulanIni: List<Tx>, bulan: YearMonth, kategori: Lis
     val jumlahPer = per.sumOf { it.second }
     val keluar = total(bulanIni).second
     // gabungkan kategori kecil supaya daftar jalur tetap ringkas
-    val tampil = if (per.size <= 6) per else per.take(5) + ("Lainnya" to per.drop(5).sumOf { it.second })
+    val tampil = if (per.size <= 6) per else per.take(5) + (t("Lainnya", "Other") to per.drop(5).sumOf { it.second })
     val hariBerjalan = if (bulan == YearMonth.now()) LocalDate.now().dayOfMonth else bulan.lengthOfMonth()
     val terbesar = pengeluaran(bulanIni).maxByOrNull { it.jumlah }
 
@@ -390,13 +397,13 @@ fun Statistik(txs: List<Tx>, bulanIni: List<Tx>, bulan: YearMonth, kategori: Lis
         item {
             Kartu(Modifier.padding(top = 12.dp)) {
                 Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
-                    KepalaKartu(if (lihatMasuk) "Pemasukan per kategori" else "Pengeluaran per kategori")
+                    KepalaKartu(if (lihatMasuk) t("Pemasukan per kategori", "Income by category") else t("Pengeluaran per kategori", "Spending by category"))
                     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp)) {
-                        listOf("Pengeluaran", "Pemasukan").forEachIndexed { i, s ->
+                        listOf(t("Pengeluaran", "Expenses"), t("Pemasukan", "Income")).forEachIndexed { i, s ->
                             SegmentedButton(lihatMasuk == (i == 1), { lihatMasuk = i == 1 }, SegmentedButtonDefaults.itemShape(i, 2), colors = warnaSegmen(), icon = {}) { Text(s) }
                         }
                     }
-                    if (per.isEmpty()) Kosong(Icons.Filled.PieChart, if (lihatMasuk) "Belum ada pemasukan" else "Belum ada pengeluaran")
+                    if (per.isEmpty()) Kosong(Icons.Filled.PieChart, if (lihatMasuk) t("Belum ada pemasukan", "No income yet") else t("Belum ada pengeluaran", "No expenses yet"))
                     else {
                         Text("Rp${rp(jumlahPer)}", color = if (lihatMasuk) Hijau else Color.Unspecified, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
                         val maks = tampil.maxOf { it.second }.coerceAtLeast(1)
@@ -418,17 +425,17 @@ fun Statistik(txs: List<Tx>, bulanIni: List<Tx>, bulan: YearMonth, kategori: Lis
         item {
             Kartu(Modifier.padding(top = 12.dp)) {
                 Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
-                    KepalaKartu("Ringkasan ${namaBulan(bulan)}")
+                    KepalaKartu(t("Ringkasan ", "Summary: ") + namaBulan(bulan))
                     Spacer(Modifier.height(12.dp))
                     Row {
-                        Angka("Rata-rata keluar/hari", keluar / hariBerjalan, MaterialTheme.colorScheme.onSurface, Modifier.weight(1f))
+                        Angka(t("Rata-rata keluar/hari", "Average spent/day"), keluar / hariBerjalan, MaterialTheme.colorScheme.onSurface, Modifier.weight(1f))
                         Column(Modifier.weight(1f)) {
-                            Text("Jumlah transaksi", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(t("Jumlah transaksi", "Transactions"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text("${bulanIni.size}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         }
                     }
                     Spacer(Modifier.height(8.dp))
-                    terbesar?.let { Text("Pengeluaran terbesar: ${it.kategori} Rp${rp(it.jumlah)} (${namaHari(it.tanggal)})", style = MaterialTheme.typography.bodyMedium) }
+                    terbesar?.let { Text(t("Pengeluaran terbesar: ", "Largest expense: ") + "${it.kategori} Rp${rp(it.jumlah)} (${namaHari(it.tanggal)})", style = MaterialTheme.typography.bodyMedium) }
                 }
             }
         }
@@ -437,10 +444,10 @@ fun Statistik(txs: List<Tx>, bulanIni: List<Tx>, bulan: YearMonth, kategori: Lis
         item {
             Kartu(Modifier.padding(top = 12.dp)) {
                 Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
-                    KepalaKartu("Tren 6 bulan")
+                    KepalaKartu(t("Tren 6 bulan", "6-month trend"))
                     Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(10.dp).clip(CircleShape).background(Hijau)); Text(" Pemasukan   ", style = MaterialTheme.typography.labelMedium)
-                        Box(Modifier.size(10.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onSurface)); Text(" Pengeluaran", style = MaterialTheme.typography.labelMedium)
+                        Box(Modifier.size(10.dp).clip(CircleShape).background(Hijau)); Text(t(" Pemasukan   ", " Income   "), style = MaterialTheme.typography.labelMedium)
+                        Box(Modifier.size(10.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onSurface)); Text(t(" Pengeluaran", " Expenses"), style = MaterialTheme.typography.labelMedium)
                     }
                     GrafikBatang(tren(txs, bulan))
                 }
@@ -459,19 +466,19 @@ fun KartuBanding(banding: List<Triple<String, Long, Long>>, bulan: YearMonth) {
     @Composable fun Ubah(a: Long, b: Long) {
         val p = persenUbah(a, b)
         Text(
-            when { p == null -> "baru"; p > 0 -> "▲ $p%"; p < 0 -> "▼ ${-p}%"; else -> "tetap" },
+            when { p == null -> t("baru", "new"); p > 0 -> "▲ $p%"; p < 0 -> "▼ ${-p}%"; else -> t("tetap", "same") },
             color = if (a > b) Merah else if (a < b) Hijau else MaterialTheme.colorScheme.onSurfaceVariant,
             fontWeight = FontWeight.Medium,
         )
     }
     Kartu(Modifier.padding(top = 12.dp)) {
         Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
-            KepalaKartu("Dibanding ${namaBulan(bulan.minusMonths(1))}")
-            if (berjalan) Text("Periode yang sama: tanggal 1–${LocalDate.now().dayOfMonth}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            KepalaKartu(t("Dibanding ", "Compared with ") + namaBulan(bulan.minusMonths(1)))
+            if (berjalan) Text(LocalDate.now().dayOfMonth.let { d -> t("Periode yang sama: tanggal 1–$d", "Same period: days 1–$d") }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    (if (ini >= lalu) "Pengeluaran naik Rp${rp(ini - lalu)}" else "Pengeluaran turun Rp${rp(lalu - ini)}"),
+                    (if (ini >= lalu) t("Pengeluaran naik Rp${rp(ini - lalu)}", "Spending up Rp${rp(ini - lalu)}") else t("Pengeluaran turun Rp${rp(lalu - ini)}", "Spending down Rp${rp(lalu - ini)}")),
                     Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
                 )
                 Ubah(ini, lalu)
@@ -494,13 +501,13 @@ fun KartuBanding(banding: List<Triple<String, Long, Long>>, bulan: YearMonth) {
 fun Kartu503020(per: Map<Kelompok, Long>, pemasukan: Long) {
     Kartu(Modifier.padding(top = 12.dp)) {
         Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
-            KepalaKartu("Aturan 50/30/20")
+            KepalaKartu(t("Aturan 50/30/20", "50/30/20 rule"))
             if (pemasukan == 0L) {
-                Text("Catat pemasukan bulan ini untuk melihat perbandingannya.", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
+                Text(t("Catat pemasukan bulan ini untuk melihat perbandingannya.", "Record this month's income to see the comparison."), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
                 return@Column
             }
             Text(
-                "Persentase dari pemasukan Rp${rp(pemasukan)}", style = MaterialTheme.typography.bodySmall,
+                t("Persentase dari pemasukan Rp${rp(pemasukan)}", "Share of Rp${rp(pemasukan)} income"), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp),
             )
             listOf(Kelompok.Kebutuhan, Kelompok.Keinginan, Kelompok.Tabungan).forEach { k ->
@@ -510,7 +517,7 @@ fun Kartu503020(per: Map<Kelompok, Long>, pemasukan: Long) {
                 val baik = if (k == Kelompok.Tabungan) persen >= k.target else persen <= k.target
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
                     Text(k.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                    Text("$persen% / ${if (k == Kelompok.Tabungan) "min" else "maks"} ${k.target}%", style = MaterialTheme.typography.bodyMedium, color = if (baik) Hijau else Merah)
+                    Text("$persen% / ${if (k == Kelompok.Tabungan) "min" else t("maks", "max")} ${k.target}%", style = MaterialTheme.typography.bodyMedium, color = if (baik) Hijau else Merah)
                 }
                 Garis(persen / 100f, if (baik) Hijau else Merah, Modifier.fillMaxWidth().padding(top = 4.dp))
                 Text("Rp${rp(n)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -535,17 +542,17 @@ fun LayarAnggaran(bulanIni: List<Tx>, anggaran: Map<String, Long>, saran: List<S
         if (anggaran.isNotEmpty()) item {
             Kartu(Modifier.padding(top = 12.dp)) {
                 Column(Modifier.padding(20.dp)) {
-                    Text("SISA ANGGARAN BULAN INI", style = MaterialTheme.typography.labelMedium, letterSpacing = 1.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(t("SISA ANGGARAN BULAN INI", "BUDGET LEFT THIS MONTH"), style = MaterialTheme.typography.labelMedium, letterSpacing = 1.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(rupiah(totalBatas - totalPakai), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(12.dp))
                     val r = totalPakai.toFloat() / totalBatas
                     Garis(r, warnaPakai(r), Modifier.fillMaxWidth())
-                    Text("Terpakai Rp${rp(totalPakai)} dari Rp${rp(totalBatas)}", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
+                    Text(t("Terpakai Rp${rp(totalPakai)} dari Rp${rp(totalBatas)}", "Used Rp${rp(totalPakai)} of Rp${rp(totalBatas)}"), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
                 }
             }
         }
-        item { Box(px) { Judul("Anggaran per kategori") { TextButton({ dialog = "" }) { Icon(Icons.Filled.Add, null); Text(" Tambah") } } } }
-        if (anggaran.isEmpty()) item { Kosong(Icons.Filled.Savings, "Belum ada anggaran. Tambahkan batas bulanan per kategori.") }
+        item { Box(px) { Judul(t("Anggaran per kategori", "Budget by category")) { TextButton({ dialog = "" }) { Icon(Icons.Filled.Add, null); Text(t(" Tambah", " Add")) } } } }
+        if (anggaran.isEmpty()) item { Kosong(Icons.Filled.Savings, t("Belum ada anggaran. Tambahkan batas bulanan per kategori.", "No budgets yet. Add a monthly limit per category.")) }
         items(anggaran.entries.sortedBy { it.key }) { (k, batas) ->
             val dipakai = pakai[k] ?: 0
             val r = dipakai.toFloat() / batas
@@ -554,10 +561,10 @@ fun LayarAnggaran(bulanIni: List<Tx>, anggaran: Map<String, Long>, saran: List<S
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(k, fontWeight = FontWeight.SemiBold)
-                            Text("Rp${rp(dipakai)} dari Rp${rp(batas)}", style = MaterialTheme.typography.bodySmall)
+                            Text(t("Rp${rp(dipakai)} dari Rp${rp(batas)}", "Rp${rp(dipakai)} of Rp${rp(batas)}"), style = MaterialTheme.typography.bodySmall)
                         }
                         Text(
-                            if (dipakai > batas) "Lebih Rp${rp(dipakai - batas)}" else "Sisa Rp${rp(batas - dipakai)}",
+                            if (dipakai > batas) t("Lebih Rp${rp(dipakai - batas)}", "Over Rp${rp(dipakai - batas)}") else t("Sisa Rp${rp(batas - dipakai)}", "Rp${rp(batas - dipakai)} left"),
                             color = warnaPakai(r), style = MaterialTheme.typography.labelLarge,
                         )
                     }
@@ -568,10 +575,12 @@ fun LayarAnggaran(bulanIni: List<Tx>, anggaran: Map<String, Long>, saran: List<S
         }
         item {
           Column(px) {
-            Judul("Target tabungan") { TextButton({ targetBaru = true }) { Icon(Icons.Filled.Add, null); Text(" Tambah") } }
+            Judul(t("Target tabungan", "Savings goals")) { TextButton({ targetBaru = true }) { Icon(Icons.Filled.Add, null); Text(t(" Tambah", " Add")) } }
             if (s.target.isEmpty()) Text(
-                "Tetapkan tujuan seperti Dana Darurat (3–6× pengeluaran bulanan), DP rumah, atau liburan. " +
-                    "Aplikasi menghitung setoran per bulan yang dibutuhkan.",
+                t(
+                    "Tetapkan tujuan seperti Dana Darurat (3–6× pengeluaran bulanan), DP rumah, atau liburan. Aplikasi menghitung setoran per bulan yang dibutuhkan.",
+                    "Set a goal such as an emergency fund (3–6× monthly spending), a house down payment, or a trip. The app works out how much to save each month.",
+                ),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
           }

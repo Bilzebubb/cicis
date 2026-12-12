@@ -62,7 +62,7 @@ fun warnaSegmen() = SegmentedButtonDefaults.colors(
 /** Warna tetap per nama kategori, supaya konsisten di semua layar. */
 fun warnaKategori(k: String) = Palet[Math.floorMod(k.lowercase().hashCode(), Palet.size)]
 
-private val fmtBulanPendek = DateTimeFormatter.ofPattern("MMM", ID)
+private val fmtBulanPendek get() = DateTimeFormatter.ofPattern("MMM", Bahasa.lokal)
 
 @Composable
 fun GrafikBatang(data: List<Triple<YearMonth, Long, Long>>, modifier: Modifier = Modifier) {
@@ -71,7 +71,7 @@ fun GrafikBatang(data: List<Triple<YearMonth, Long, Long>>, modifier: Modifier =
     val hijau = Hijau
     val tinta = MaterialTheme.colorScheme.onSurface // pengeluaran bertinta netral, bukan merah
     Column(modifier) {
-        if (data.any { it.second + it.third > 0 }) Text("maks Rp${rpSingkat(maks)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (data.any { it.second + it.third > 0 }) Text(t("maks Rp", "max Rp") + rpSingkat(maks), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(4.dp))
         Canvas(Modifier.fillMaxWidth().height(150.dp)) {
             for (j in 0..3) { // garis bantu 0%, 33%, 66%, 100%

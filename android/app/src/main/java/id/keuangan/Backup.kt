@@ -42,7 +42,7 @@ fun backupKeFolder(ctx: Context, folder: Uri, c: Cadangan): String {
     val nama = namaBackupOtomatis(LocalDate.now())
     val uri = ada[nama]
         ?: DocumentsContract.createDocument(cr, DocumentsContract.buildDocumentUriUsingTree(folder, idFolder), "text/tab-separated-values", nama)
-        ?: error("Tidak bisa membuat file di folder backup")
+        ?: error(t("Tidak bisa membuat file di folder backup", "Can't create a file in the backup folder"))
     cr.openOutputStream(uri, "wt")!!.use { it.write(keCadangan(c).toByteArray()) }
     backupUsang(ada.keys.toList() + nama).forEach { n -> ada[n]?.let { DocumentsContract.deleteDocument(cr, it) } }
     return nama

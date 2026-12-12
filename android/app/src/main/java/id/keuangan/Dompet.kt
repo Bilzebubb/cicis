@@ -28,17 +28,20 @@ fun LayarDompet(s: Setelan, onKembali: () -> Unit) {
         topBar = {
             TopAppBar(
                 colors = warnaBarPeron(),
-                title = { Text("Dompet & rekening") },
-                navigationIcon = { IconButton(onKembali) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Kembali") } },
+                title = { Text(t("Dompet & rekening", "Wallets & accounts")) },
+                navigationIcon = { IconButton(onKembali) { Icon(Icons.AutoMirrored.Filled.ArrowBack, t("Kembali", "Back")) } },
             )
         },
     ) { pad ->
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = 32.dp)) {
             item {
                 Column(px) {
-                    Judul("Dompet aktif")
+                    Judul(t("Dompet aktif", "Active wallets"))
                     Text(
-                        "Ketuk untuk mengisi saldo awal: uang yang sudah ada saat mulai memakai aplikasi, tidak dihitung sebagai pemasukan.",
+                        t(
+                            "Ketuk untuk mengisi saldo awal: uang yang sudah ada saat mulai memakai aplikasi, tidak dihitung sebagai pemasukan.",
+                            "Tap to set an opening balance: money you already had when you started using the app. It doesn't count as income.",
+                        ),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(bottom = 8.dp),
                     )
@@ -51,14 +54,14 @@ fun LayarDompet(s: Setelan, onKembali: () -> Unit) {
                         Avatar(d, warnaDompet(d))
                         Spacer(Modifier.width(8.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(d, style = MaterialTheme.typography.titleMedium)
+                            Text(namaDompet(d), style = MaterialTheme.typography.titleMedium)
                             Text(
-                                if (d in s.dompetAktif) jenisDompet(d).label else "Nonaktif · masih punya saldo awal",
+                                if (d in s.dompetAktif) jenisDompet(d).label else t("Nonaktif · masih punya saldo awal", "Off · still has an opening balance"),
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                         Text(
-                            s.saldoAwal[d]?.let { "Rp${rp(it)}" } ?: "Atur saldo awal",
+                            s.saldoAwal[d]?.let { "Rp${rp(it)}" } ?: t("Atur saldo awal", "Set opening balance"),
                             style = MaterialTheme.typography.bodyLarge,
                             color = if (s.saldoAwal[d] != null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
                         )
@@ -67,9 +70,9 @@ fun LayarDompet(s: Setelan, onKembali: () -> Unit) {
             }
             item {
                 Column(px) {
-                    Judul("Pilih dompet")
+                    Judul(t("Pilih dompet", "Choose wallets"))
                     Text(
-                        "Hanya dompet yang aktif muncul saat mencatat transaksi. Minimal satu dompet tetap aktif.",
+                        t("Hanya dompet yang aktif muncul saat mencatat transaksi. Minimal satu dompet tetap aktif.", "Only active wallets appear when you record a transaction. At least one stays on."),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -85,7 +88,7 @@ fun LayarDompet(s: Setelan, onKembali: () -> Unit) {
                                 FilterChip(
                                     selected = aktif,
                                     onClick = { if (!terakhir) s.ubahDompet(if (aktif) s.dompetAktif - nama else s.dompetAktif + nama) },
-                                    label = { Text(nama) },
+                                    label = { Text(namaDompet(nama)) },
                                     leadingIcon = { Box(Modifier.size(8.dp).clip(CircleShape).background(warnaDompet(nama))) },
                                 )
                             }
