@@ -9,6 +9,9 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -21,10 +24,16 @@ import androidx.compose.ui.unit.dp
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 
+/** Pilihan tema: "" = ikuti HP, "terang", atau "gelap". State Compose, jadi ganti tema langsung menggambar ulang. */
+object Tampilan { var tema by mutableStateOf("") }
+
+@Composable @ReadOnlyComposable
+fun temaGelap() = when (Tampilan.tema) { "gelap" -> true; "terang" -> false; else -> isSystemInDarkTheme() }
+
 // Warna semantik: versi gelap untuk tema terang, versi terang untuk tema gelap (kontras teks >= 4.5:1).
-val Hijau: Color @Composable @ReadOnlyComposable get() = if (isSystemInDarkTheme()) Color(0xFF34D399) else Color(0xFF047857)
-val Merah: Color @Composable @ReadOnlyComposable get() = if (isSystemInDarkTheme()) Color(0xFFF87171) else Color(0xFFB91C1C)
-val Kuning: Color @Composable @ReadOnlyComposable get() = if (isSystemInDarkTheme()) Color(0xFFFBBF24) else Color(0xFFB45309)
+val Hijau: Color @Composable @ReadOnlyComposable get() = if (temaGelap()) Color(0xFF34D399) else Color(0xFF047857)
+val Merah: Color @Composable @ReadOnlyComposable get() = if (temaGelap()) Color(0xFFF87171) else Color(0xFFB91C1C)
+val Kuning: Color @Composable @ReadOnlyComposable get() = if (temaGelap()) Color(0xFFFBBF24) else Color(0xFFB45309)
 
 // Palet jalur ala peta Commuter Line: dipakai untuk dompet, kategori, dan seri grafik.
 private val Palet = listOf(
@@ -42,7 +51,7 @@ private val WarnaDompet = mapOf(
 fun warnaDompet(d: String) = WarnaDompet[d] ?: warnaKategori(d)
 
 /** Biru tua papan peron: top bar dan band saldo. */
-val Peron: Color @Composable @ReadOnlyComposable get() = if (isSystemInDarkTheme()) Color(0xFF3B5BA9) else Color(0xFF14213D)
+val Peron: Color @Composable @ReadOnlyComposable get() = if (temaGelap()) Color(0xFF3B5BA9) else Color(0xFF14213D)
 val PadaPeron = Color.White
 
 @OptIn(ExperimentalMaterial3Api::class)

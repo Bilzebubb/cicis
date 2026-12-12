@@ -1,6 +1,5 @@
 package id.keuangan
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -85,7 +84,7 @@ fun FormTransaksi(
     // layar penuh dengan bar biru tua (pola dialog layar penuh M3), bukan AlertDialog tinggi
     Dialog(onTutup, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         // jendela dialog digambar sampai tepi; ikon status bar mengikuti tema
-        val gelap = isSystemInDarkTheme()
+        val gelap = temaGelap()
         val jendela = (LocalView.current.parent as? DialogWindowProvider)?.window
         val view = LocalView.current
         SideEffect { jendela?.let { WindowCompat.getInsetsController(it, view).isAppearanceLightStatusBars = !gelap } }

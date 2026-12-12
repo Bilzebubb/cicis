@@ -64,6 +64,11 @@ class Prefs(ctx: Context) {
         set(v) = p.edit().putString("bahasa", v).apply()
     val bahasaDiatur get() = p.contains("bahasa")
 
+    /** "" = ikuti HP, "terang", atau "gelap". */
+    var tema: String
+        get() = p.getString("tema", "") ?: ""
+        set(v) = p.edit().putString("tema", v).apply()
+
     /** Menit sejak tengah malam. */
     var jamPengingat: Int
         get() = p.getInt("jam", 20 * 60)
@@ -143,6 +148,7 @@ class Setelan(
     val bukaTautan: (String) -> Unit,
     val bahasa: String,
     val ubahBahasa: (String) -> Unit,
+    val ubahTema: (String) -> Unit,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -155,6 +161,7 @@ fun LayarPengaturan(s: Setelan, onKembali: () -> Unit) {
     var lihatBerulang by rememberSaveable { mutableStateOf(false) }
     var dialogJam by remember { mutableStateOf(false) }
     var dialogBahasa by remember { mutableStateOf(false) }
+    var dialogTema by remember { mutableStateOf(false) }
     // Android 13+: minta izin notifikasi saat pengingat dinyalakan; pengaturan tetap disimpan walau ditolak
     val ctx = LocalContext.current
     var adaIzin by remember { mutableStateOf(bolehNotif(ctx)) }
@@ -185,12 +192,18 @@ fun LayarPengaturan(s: Setelan, onKembali: () -> Unit) {
     ) { pad ->
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(bottom = 32.dp)) {
             item {
-                Bagian(t("Bahasa", "Language"))
+                Bagian(t("Tampilan", "Appearance"))
                 ListItem(
                     leadingContent = { Icon(Icons.Filled.Language, null) },
                     headlineContent = { Text(t("Bahasa aplikasi", "App language")) },
                     supportingContent = { Text(namaBahasa(s.bahasa)) },
                     modifier = Modifier.clickable { dialogBahasa = true },
+                )
+                ListItem(
+                    leadingContent = { Icon(Icons.Filled.Contrast, null) },
+                    headlineContent = { Text(t("Tema", "Theme")) },
+                    supportingContent = { Text(namaTema(Tampilan.tema)) },
+                    modifier = Modifier.clickable { dialogTema = true },
                 )
             }
             item { Bagian(t("Keamanan", "Security")) }
@@ -358,27 +371,34 @@ fun LayarPengaturan(s: Setelan, onKembali: () -> Unit) {
         }
     }
 
-    if (dialogBahasa) AlertDialog(
-        onDismissRequest = { dialogBahasa = false },
-        title = { Text(t("Bahasa aplikasi", "App language")) },
+    if (dialogBahasa) DialogPilihan(t("Bahasa aplikasi", "App language"), listOf("", "id", "en"), s.bahasa, ::namaBahasa, { dialogBahasa = false }, s.ubahBahasa)
+    if (dialogTema) DialogPilihan(t("Tema", "Theme"), listOf("", "terang", "gelap"), Tampilan.tema, ::namaTema, { dialogTema = false }, s.ubahTema)
+    if (dialogJam) DialogJam(s.jamPengingat, onTutup = { dialogJam = false }) { s.ubahJam(it); dialogJam = false }
+    if (dialogPin) DialogPin(onTutup = { dialogPin = false }) { s.aturPin(it); dialogPin = false }
+}
+
+@Composable
+private fun DialogPilihan(judul: String, pilihan: List<String>, dipilih: String, nama: (String) -> String, onTutup: () -> Unit, onPilih: (String) -> Unit) =
+    AlertDialog(
+        onDismissRequest = onTutup,
+        title = { Text(judul) },
         text = {
             Column {
-                listOf("", "id", "en").forEach { b ->
+                pilihan.forEach { p ->
                     Row(
-                        Modifier.fillMaxWidth().clickable { s.ubahBahasa(b); dialogBahasa = false }.padding(vertical = 12.dp),
+                        Modifier.fillMaxWidth().clickable { onPilih(p); onTutup() }.padding(vertical = 12.dp),
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                     ) {
-                        RadioButton(s.bahasa == b, null)
-                        Text(namaBahasa(b), Modifier.padding(start = 12.dp))
+                        RadioButton(dipilih == p, null)
+                        Text(nama(p), Modifier.padding(start = 12.dp))
                     }
                 }
             }
         },
-        confirmButton = { TextButton({ dialogBahasa = false }) { Text(t("Tutup", "Close")) } },
+        confirmButton = { TextButton(onTutup) { Text(t("Tutup", "Close")) } },
     )
-    if (dialogJam) DialogJam(s.jamPengingat, onTutup = { dialogJam = false }) { s.ubahJam(it); dialogJam = false }
-    if (dialogPin) DialogPin(onTutup = { dialogPin = false }) { s.aturPin(it); dialogPin = false }
-}
+
+private fun namaTema(k: String) = when (k) { "terang" -> t("Terang", "Light"); "gelap" -> t("Gelap", "Dark"); else -> t("Ikuti HP", "Use phone setting") }
 
 /** Nama bahasa ditulis dalam bahasanya sendiri, supaya tetap terbaca setelah salah pilih. */
 private fun namaBahasa(b: String) = when (b) { "id" -> "Bahasa Indonesia"; "en" -> "English"; else -> t("Ikuti bahasa HP", "Use phone language") }

@@ -15,7 +15,8 @@ import androidx.activity.SystemBarStyle
 import androidx.lifecycle.lifecycleScope
 import androidx.compose.foundation.background
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
@@ -106,6 +107,7 @@ class MainActivity : FragmentActivity() { // FragmentActivity: dibutuhkan Biomet
         // pengguna lama (sebelum ada pilihan bahasa) tetap berbahasa Indonesia walau HP-nya berbahasa Inggris
         if (!prefs.bahasaDiatur && fileTx.exists()) prefs.bahasa = "id"
         Bahasa.atur(prefs.bahasa)
+        Tampilan.tema = prefs.tema
         fileAnggaran = File(filesDir, "anggaran.tsv")
         txs = muatAman(fileTx, ::muat)
         anggaran = muatPeta(fileAnggaran)
@@ -158,6 +160,7 @@ class MainActivity : FragmentActivity() { // FragmentActivity: dibutuhkan Biomet
                         aturFolderBackup = ::aturFolderBackup, backupSekarang = ::backupSekarang,
                         versi = versiApp, cekPembaruan = { cekPembaruan(manual = true) }, bukaTautan = ::bukaTautan,
                         bahasa = bahasa, ubahBahasa = { bahasa = it; prefs.bahasa = it; Bahasa.atur(it) },
+                        ubahTema = { prefs.tema = it; Tampilan.tema = it },
                         ubahJadwal = { lama, baru ->
                             ubahBerulang(berulang.map { if (it == lama) baru else it }.filterNotNull())
                             jalankanBerulang() // tanggal baru bisa saja hari ini / sudah lewat
@@ -391,7 +394,13 @@ private val Bentuk = Shapes(
 
 @Composable
 fun Tema(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) TemaGelap else TemaTerang, typography = Huruf, shapes = Bentuk, content = content)
+    val gelap = temaGelap()
+    // ikon status bar & navigasi mengikuti tema aplikasi, bukan mode gelap HP
+    val view = LocalView.current
+    (view.context as? android.app.Activity)?.window?.let { w ->
+        SideEffect { WindowCompat.getInsetsController(w, view).run { isAppearanceLightStatusBars = !gelap; isAppearanceLightNavigationBars = !gelap } }
+    }
+    MaterialTheme(colorScheme = if (gelap) TemaGelap else TemaTerang, typography = Huruf, shapes = Bentuk, content = content)
 }
 
 enum class Tab(private val id: String, private val en: String, val ikon: ImageVector) {
